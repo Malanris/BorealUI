@@ -263,6 +263,30 @@ if C.tooltip.cursor then
 		end
 	end)
 
+	-- Item and action tooltips can set their own anchor and refresh while hovered.
+	-- Move them in the same update, once their contents have been populated.
+	local function UpdateItemOrSpellAnchor(tooltip)
+		if tooltip ~= GameTooltip or tooltip:IsForbidden() then return end
+
+		local owner, anchorType = tooltip:GetOwner(), tooltip:GetAnchorType()
+		if not canaccessvalue(owner) or not owner or not canaccessvalue(anchorType) or not anchorType then return end
+		if anchorType:find("^ANCHOR_CURSOR") then return end
+
+		-- Keep map pins and their embedded rewards on Blizzard's tooltip path.
+		local parent = owner
+		while parent and parent ~= UIParent do
+			if parent == WorldMapFrame or parent:IsForbidden() then return end
+			parent = parent:GetParent()
+		end
+
+		trackedOwner, defaultAnchor, defaultPoint = owner, anchorType, nil
+		UpdateCursorAnchor(tooltip)
+	end
+
+	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, UpdateItemOrSpellAnchor)
+	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Spell, UpdateItemOrSpellAnchor)
+	hooksecurefunc(GameTooltip, "SetAction", UpdateItemOrSpellAnchor)
+
 	if C.tooltip.cursor_shift then
 		local modifier = CreateFrame("Frame")
 		modifier:RegisterEvent("MODIFIER_STATE_CHANGED")

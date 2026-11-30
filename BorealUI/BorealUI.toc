@@ -4,7 +4,7 @@
 ## Author: BorealUI Team
 ## X-Upstream-Authors: Shestak, Wetxius
 ## X-Upstream: https://github.com/Wetxius/ShestakUI
-## Version: 0.1.0
+## Version: 12.1.5-r2
 ## OptionalDeps: Blizzard_CombatText, BorealUI_Config, BorealUI_Profile, AtlasLoot, cargBags, Clique, Grid2, ls_Toasts, Mapster, Omen, OPie, PitBull4, Postal, Prat-3.0, Quartz, Rematch, ShadowedUnitFrames, TidyPlates, VuhDo, WeakAuras
 ## SavedVariables: BorealUISettings, BorealUIStats, BorealUIBindings, BorealUICurrency, BorealUIPositions
 ## SavedVariablesPerCharacter: BorealUISettingsPerChar, BorealUIChatHistory, BorealUIPositionsPerChar

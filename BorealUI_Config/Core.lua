@@ -862,6 +862,176 @@ ns.addSubCategory = function(category, name)
 	return header, line
 end
 
+-- [[ Settings search ]]
+
+local cyrillicLower = {}
+do
+	local upper = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+	local lower = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+	for i = 1, #upper, 2 do
+		cyrillicLower[upper:sub(i, i + 1)] = lower:sub(i, i + 1)
+	end
+end
+
+local function SearchText(value)
+	return value:lower():gsub("[\208\209][\128-\191]", cyrillicLower)
+end
+
+local function CreateSettingsSearch(window)
+	local locations, index = {}, {}
+	for _, panel in ipairs(panels) do
+		if panel.tab then
+			for page = 1, panel.maxPages or 1 do
+				locations[panel[page]] = {tab = panel.tab, page = page}
+			end
+		end
+	end
+
+	for _, widgets in ipairs({checkboxes, sliders, editboxes, dropdowns, colourpickers}) do
+		for _, widget in ipairs(widgets) do
+			local panel = widget:GetParent()
+			while panel and not locations[panel] and panel ~= window do
+				panel = panel:GetParent()
+			end
+			local location = locations[panel]
+			if location and widget:IsShown() and widget.option then
+				local name = widget:GetName()
+				local label = widget.label or widget.Text or (name and _G[name.."Text"])
+				local title = (label and label.GetText and label:GetText()) or widget.tooltipText
+				if title and title ~= "" then
+					local category = location.tab.Text:GetText()
+					tinsert(index, {
+						widget = widget, panel = panel, location = location,
+						title = title, category = category,
+						haystack = SearchText(table.concat({title, category, widget.option, widget.tooltipText or ""}, " ")),
+					})
+				end
+			end
+		end
+	end
+	table.sort(index, function(a, b) return a.title < b.title end)
+
+	local search = CreateFrame("EditBox", "BorealUISettingsSearch", window, "InputBoxTemplate")
+	search:SetPoint("TOPRIGHT", window, "TOPRIGHT", -132, -10)
+	search:SetSize(185, 20)
+	search:SetAutoFocus(false)
+	search:SetMaxLetters(80)
+	T.SkinEditBox(search)
+
+	local placeholder = search:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+	placeholder:SetPoint("LEFT", 6, 0)
+	placeholder:SetText(L.settings_search)
+
+	local results = CreateFrame("Frame", nil, window, "BackdropTemplate")
+	results:SetFrameLevel(window:GetFrameLevel() + 30)
+	results:SetPoint("TOPRIGHT", search, "BOTTOMRIGHT", 0, -6)
+	results:SetWidth(410)
+	results:SetTemplate("Transparent")
+	results:EnableMouse(true)
+	results:EnableMouseWheel(true)
+	results:Hide()
+
+	local noResults = results:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+	noResults:SetPoint("TOPLEFT", 10, -9)
+	noResults:SetText(L.settings_search_empty)
+
+	local rows, matches = {}, {}
+	local offset = 0
+	local highlighted
+	local clearHighlight
+
+	local function Navigate(entry)
+		search:SetText("")
+		search:ClearFocus()
+		onTabClick(entry.location.tab)
+		local tab = entry.location.tab.panel
+		for _ = 2, entry.location.page do tab.NextPageButton:Click() end
+
+		C_Timer.After(0, function()
+			local widget = entry.widget
+			if not widget:IsVisible() then return end
+			local scroll = entry.panel.ScrollFrame
+			if scroll and scroll:GetTop() and widget:GetTop() then
+				local destination = scroll:GetVerticalScroll() + scroll:GetTop() - widget:GetTop() - 12
+				scroll:SetVerticalScroll(math.max(0, math.min(destination, scroll:GetVerticalScrollRange())))
+			end
+			if clearHighlight then clearHighlight:Cancel() end
+			if highlighted then highlighted:Hide() end
+			if not widget.searchHighlight then
+				local highlight = widget:CreateTexture(nil, "OVERLAY")
+				highlight:SetAllPoints()
+				highlight:SetColorTexture(1, 0.8, 0.15, 0.35)
+				widget.searchHighlight = highlight
+			end
+			highlighted = widget.searchHighlight
+			highlighted:Show()
+			clearHighlight = C_Timer.NewTimer(2, function() highlighted:Hide() end)
+		end)
+	end
+
+	for i = 1, 8 do
+		local row = CreateFrame("Button", nil, results)
+		row:SetPoint("TOPLEFT", 5, -5 - (i - 1) * 25)
+		row:SetPoint("RIGHT", results, "RIGHT", -5, 0)
+		row:SetHeight(25)
+		local label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		label:SetPoint("LEFT", 5, 0)
+		label:SetPoint("RIGHT", -5, 0)
+		label:SetJustifyH("LEFT")
+		label:SetWordWrap(false)
+		row:SetFontString(label)
+		row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		row:SetScript("OnClick", function(self)
+			if self.entry then Navigate(self.entry) end
+		end)
+		rows[i] = row
+	end
+
+	local function Render()
+		noResults:SetShown(#matches == 0)
+		for i, row in ipairs(rows) do
+			local entry = matches[offset + i]
+			row.entry = entry
+			row:SetShown(entry ~= nil)
+			if entry then row:SetText(entry.category.."  /  "..entry.title) end
+		end
+		results:SetHeight(10 + 25 * math.max(1, math.min(#rows, #matches - offset)))
+	end
+
+	search:SetScript("OnTextChanged", function(self)
+		local query = SearchText(self:GetText()):match("^%s*(.-)%s*$")
+		placeholder:SetShown(query == "")
+		results:SetShown(query ~= "")
+		if query == "" then return end
+		wipe(matches)
+		for _, entry in ipairs(index) do
+			local found = true
+			for word in query:gmatch("%S+") do
+				if not entry.haystack:find(word, 1, true) then
+					found = false
+					break
+				end
+			end
+			if found then tinsert(matches, entry) end
+		end
+		offset = 0
+		Render()
+	end)
+
+	results:SetScript("OnMouseWheel", function(_, delta)
+		offset = math.max(0, math.min(#matches - #rows, offset - delta))
+		Render()
+	end)
+	search:SetScript("OnEnterPressed", function()
+		if matches[offset + 1] and results:IsShown() then Navigate(matches[offset + 1]) end
+	end)
+	search:SetScript("OnEscapePressed", function(self)
+		self:SetText("")
+		self:ClearFocus()
+	end)
+	window:HookScript("OnHide", function() search:SetText("") end)
+end
+
 -- [[ Init ]]
 
 local function displaySettings()
@@ -991,6 +1161,7 @@ init:SetScript("OnEvent", function()
 	title:SetText("BorealUI "..T.version)
 
 	setActiveTab(BorealUIOptionsPanel.general.tab)
+	CreateSettingsSearch(BorealUIOptionsPanel)
 
 	displaySettings()
 end)

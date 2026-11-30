@@ -6,6 +6,28 @@ local qualityOptions = {
 	[Enum.ItemQuality.Epic] = "loot_roll_epic",
 }
 
+local function RollAndLog(rollID, rollType, label)
+	local link = C.automation.loot_roll_log and GetLootRollItemLink(rollID)
+	RollOnLoot(rollID, rollType)
+	if not canaccessvalue(link) or not link then return end
+
+	local destination = DEFAULT_CHAT_FRAME
+	for index = 2, Constants.ChatFrameConstants.MaxChatWindows do
+		local chat = _G["ChatFrame"..index]
+		local _, _, _, _, _, _, shown = FCF_GetChatWindowInfo(index)
+		if chat and shown and GetChatWindowMessages then
+			for _, messageType in ipairs({GetChatWindowMessages(index)}) do
+				if messageType == "LOOT" then
+					destination = chat
+					break
+				end
+			end
+			if destination == chat then break end
+		end
+	end
+	destination:AddMessage(("|cff80e6d1BorealUI|r: %s — %s"):format(link, label))
+end
+
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("START_LOOT_ROLL")
 frame:SetScript("OnEvent", function(_, _, rollID)
@@ -33,8 +55,8 @@ frame:SetScript("OnEvent", function(_, _, rollID)
 	end
 
 	if mode == "DISENCHANT" and canaccessvalue(canDisenchant) and canDisenchant then
-		RollOnLoot(rollID, 3)
+		RollAndLog(rollID, 3, ROLL_DISENCHANT or "Disenchant")
 	elseif canaccessvalue(canGreed) and canGreed then
-		RollOnLoot(rollID, 2)
+		RollAndLog(rollID, 2, GREED or "Greed")
 	end
 end)

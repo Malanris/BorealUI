@@ -527,6 +527,10 @@ C["filger"] = {
 --	Announcements options
 ----------------------------------------------------------------------------------------
 C["announcements"] = {
+	["ready_flask"] = true,
+	["ready_food"] = true,
+	["ready_rune"] = true,
+	["keystone_summary"] = true,
 	["interrupts"] = false,						-- Announce when you interrupt
 	["spells"] = false,							-- Announce when you cast some spell (from the list)
 	["spells_from_all"] = false,				-- Check spells cast from all members
@@ -546,6 +550,7 @@ C["announcements"] = {
 --	Automation options
 ----------------------------------------------------------------------------------------
 C["automation"] = {
+	["loot_roll_log"] = false,
 	["loot_roll_binding"] = "BOE",				-- Eligible item binding: BOE, BOP or BOE_BOP
 	["loot_roll_uncommon"] = "OFF",				-- Automatic group loot roll for unbound green items
 	["loot_roll_rare"] = "OFF",					-- Automatic group loot roll for unbound blue items
@@ -696,6 +701,9 @@ C["misc"] = {
 	["shift_marking"] = true,					-- Marks mouseover target when you push Shift (only in group)
 	["afk_spin_camera"] = false,				-- Spin camera while afk
 	["quest_auto_button"] = false,				-- Quest/item auto button (from the list)
+	["spec_item_verdict"] = true,				-- Rate gear in tooltips for the current specialization
+	["item_level_enchants"] = false,
+	["item_level_sockets"] = false,
 	["item_level"] = true,						-- Item level on character slot buttons
 	["click_cast"] = false,						-- Simple click2cast spell binder
 	["click_cast_filter"] = false,				-- Ignore Player and Target frames for click2cast

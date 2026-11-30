@@ -70,6 +70,9 @@
 	<Script file="Modules\Misc\Mounts.lua"/>
 	<Script file="Modules\Misc\PvPQueueTimer.lua"/>
 	<Script file="Modules\Misc\RaidUtility.lua"/>
+	<Script file="Modules\Misc\CharacterAudit.lua"/>
+	<Script file="Modules\Misc\KeystoneSummary.lua"/>
+	<Script file="Modules\Announcements\ReadyConsumables.lua"/>
 	<Script file="Modules\Misc\SlotItemLevel.lua"/>
 	<Script file="Modules\Misc\Threat.lua"/>
 

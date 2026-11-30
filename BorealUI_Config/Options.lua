@@ -2989,6 +2989,13 @@ do
 
 	local safari_hat = ns.CreateCheckBox(parent, "safari_hat")
 	safari_hat:SetPoint("TOPLEFT", bad_gear, "BOTTOMLEFT", 0, 0)
+
+	local previous = safari_hat
+	for _, setting in ipairs({"ready_flask", "ready_food", "ready_rune", "keystone_summary"}) do
+		local checkbox = ns.CreateCheckBox(parent, setting)
+		checkbox:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, 0)
+		previous = checkbox
+	end
 end
 
 -- Automation
@@ -3093,6 +3100,11 @@ do
 		dropdown.label:SetPoint("LEFT", 210, 4)
 		previous = dropdown
 	end
+
+	local loot_roll_log = ns.CreateCheckBox(parent, "loot_roll_log")
+	loot_roll_log:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 16, -4)
+	loot_roll_log.needsReload = false
+	previous = loot_roll_log
 
 	scroll:HookScript("OnShow", function()
 		C_Timer.After(0, function()
@@ -3472,7 +3484,17 @@ do
 	item_level:SetPoint("TOPLEFT", quest_auto_button, "BOTTOMLEFT", 0, 0)
 
 	local click_cast = ns.CreateCheckBox(parent, "click_cast")
-	click_cast:SetPoint("TOPLEFT", item_level, "BOTTOMLEFT", 0, 0)
+	local enchants = ns.CreateCheckBox(parent, "item_level_enchants")
+	enchants:SetPoint("TOPLEFT", item_level, "BOTTOMLEFT", 0, 0)
+
+	local sockets = ns.CreateCheckBox(parent, "item_level_sockets")
+	sockets:SetPoint("TOPLEFT", enchants, "BOTTOMLEFT", 0, 0)
+
+	local specItemVerdict = ns.CreateCheckBox(parent, "spec_item_verdict")
+	specItemVerdict:SetPoint("TOPLEFT", sockets, "BOTTOMLEFT", 0, 0)
+	specItemVerdict.needsReload = false
+
+	click_cast:SetPoint("TOPLEFT", specItemVerdict, "BOTTOMLEFT", 0, 0)
 
 	local click_cast_filter = ns.CreateCheckBox(parent, "click_cast_filter")
 	click_cast_filter:SetPoint("TOPLEFT", click_cast, "BOTTOMLEFT", 20, 0)

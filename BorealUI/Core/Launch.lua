@@ -212,6 +212,10 @@ OnLogon:SetScript("OnEvent", function(self)
 	-- Welcome message
 	if C.general.welcome_message == true then
 		print("|cffffff00"..L_WELCOME_LINE_1..T.version.." "..T.client..", "..T.name..".|r")
-		print("|cffffff00"..L_WELCOME_LINE_2_1.." |cffffff00"..L_WELCOME_LINE_2_2.."|r")
+		local welcome = L_WELCOME_LINE_2_1
+		if T.LinkifyChatUrl then
+			welcome = welcome:gsub("https?://%S+", T.LinkifyChatUrl)
+		end
+		print("|cffffff00"..welcome.." |cffffff00"..L_WELCOME_LINE_2_2.."|r")
 	end
 end)

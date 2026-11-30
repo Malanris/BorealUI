@@ -1,4 +1,17 @@
-# ShestakUI
+# BorealUI
+
+## 12.1.5-r2 (2026-12-01)
+
+- Added a Character Audit tab for equipped item level, missing enchants, and empty sockets.
+- Added current-spec gear verdicts with primary stat first and configurable secondary-stat priorities per spec.
+- Added a Mythic+ summary for completion time, group deaths, and personal gear drops. Use `/borealkey` to reopen the last summary for the session.
+- Added optional flask, food, and augment rune status during ready checks.
+- Fixed cursor positioning for item and action-bar tooltips with support for Shift-only mode.
+- Made chat URLs, including the welcome message wiki link, clickable for copying.
+- Updated automatic summon acceptance and improved automatic loot-roll handling.
+- Improved settings scrolling and profile handling.
+
+## ShestakUI changelog
 
 ## [11.2.6](https://github.com/Wetxius/ShestakUI/tree/11.2.6) (2026-10-14)
 [Full Changelog](https://github.com/Wetxius/ShestakUI/compare/11.2.5...11.2.6) [Previous Releases](https://github.com/Wetxius/ShestakUI/releases)

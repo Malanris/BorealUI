@@ -18,7 +18,7 @@ L_GUI_EXPERT_MODE = "Expert mode"
 L_GUI_EXPERT_MODE_DESC = "Custom editing of Lua profile"
 L_GUI_RESET_SPELLS_DESC = "CTRL-click to reset list"
 L_GUI_INFO = "Info & Help"
-L_GUI_WIKI_URL = "https://github.com/Malanris/BorealUI_Help"
+L_GUI_WIKI_URL = "https://github.com/Malanris/BorealUI/wiki"
 
 -- Profile
 L.profile = "Profile"
@@ -707,3 +707,15 @@ L.misc_click_cast_desc = "Allows you to assign spells (analog Clique) to the mou
 L.misc_click_cast_filter = "Ignore Player and Target frames"
 L.misc_chars_currency = "Tracks your currency tokens across multiple characters"
 L.misc_chars_currency_desc = "Hover over the icon of the required currency in the character window to display information in the tooltip"
+
+L.misc_item_level_enchants = "Warn about missing enchants"
+L.misc_item_level_sockets = "Warn about empty sockets"
+L.automation_loot_roll_log = "Log automatic loot choices in chat"
+L.settings_search = "Search settings"
+L.settings_search_empty = "No matching settings"
+L.misc_spec_item_verdict = "Rate gear for the current specialization"
+
+L.announcements_ready_flask = "Ready check: Check flask"
+L.announcements_ready_food = "Ready check: Check food"
+L.announcements_ready_rune = "Ready check: Check augment rune"
+L.announcements_keystone_summary = "Show keystone summary"

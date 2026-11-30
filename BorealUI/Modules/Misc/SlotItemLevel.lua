@@ -1,10 +1,10 @@
 local T, C, L = unpack(BorealUI)
-if C.misc.item_level ~= true then return end
+if not (C.misc.item_level or C.misc.item_level_enchants or C.misc.item_level_sockets) then return end
 
 ----------------------------------------------------------------------------------------
 --	Item level on slot buttons in Character/InspectFrame(iLevel by Sanex)
 ----------------------------------------------------------------------------------------
-local minItemLevel = 246 -- For missing enchant and gems checking (FIXME: need to update every expansion)
+local equipmentSlots = {}
 local _G = getfenv(0)
 local equiped = {} -- Table to store equiped items
 
@@ -26,7 +26,7 @@ local function _getRealItemLevel(slotId, unit)
 	for i = 2, #data.lines do
 		local lineData = data.lines[i]
 		local text = lineData and lineData.leftText
-		if text then
+		if canaccessvalue(text) and text then
 			local found = strfind(text, itemLevelString)
 			if found then
 				local level = strmatch(text, "(%d+)%)?$")
@@ -63,24 +63,33 @@ end
 	-- return i
 -- end
 
-local slotsToCheck = {
-	[INVSLOT_HEAD] = true,
-	[INVSLOT_SHOULDER] = true,
-	-- [INVSLOT_BACK] = true,
-	[INVSLOT_CHEST] = true,
-	-- [INVSLOT_WRIST] = true,
-	[INVSLOT_LEGS] = true,
-	[INVSLOT_FEET] = true,
-	[INVSLOT_FINGER1] = true,
-	[INVSLOT_FINGER2] = true,
-	[INVSLOT_MAINHAND] = true,
-}
+if C.misc.item_level_enchants or C.misc.item_level_sockets then
+	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
+		if tooltip ~= GameTooltip or tooltip:IsForbidden() then return end
+		local owner = tooltip:GetOwner()
+		if not canaccessvalue(owner) then return end
+		local slot = equipmentSlots[owner]
+		if not slot then return end
+		local missingEnchant, missingSockets = T.GetEquipmentWarnings(GetInventoryItemLink(slot.unit, slot.id), slot.id, C.misc.item_level_enchants, C.misc.item_level_sockets)
+		if missingEnchant then tooltip:AddLine(L_EQUIPMENT_MISSING_ENCHANT, 1, 0.3, 0.3) end
+		if missingSockets and missingSockets > 0 then
+			tooltip:AddLine(L_EQUIPMENT_EMPTY_SOCKETS:format(missingSockets), 1, 0.35, 0.75)
+		end
+	end)
+end
 
 local function _updateItems(unit, frame)
+	for id = 1, 17 do
+		local counter = frame[id]
+		if counter and not equipmentSlots[counter.equipmentSlot] then
+			equipmentSlots[counter.equipmentSlot] = {unit = unit, id = id}
+		end
+	end
+	if not C.misc.item_level then return end
 	-- local itemSlot = checkSpecID(unit)
 	for i = 1, 17 do -- Only check changed player items or items without ilvl text, skip the shirt (4) and always update Inspects
 		local itemLink = GetInventoryItemLink(unit, i)
-		if i ~= 4 and ((frame == f and (equiped[i] ~= itemLink or frame[i]:GetText() == nil or itemLink == nil and frame[i]:GetText() ~= "")) or frame == g) then
+		if canaccessvalue(itemLink) and i ~= 4 and ((frame == f and (equiped[i] ~= itemLink or frame[i]:GetText() == nil or itemLink == nil and frame[i]:GetText() ~= "")) or frame == g) then
 			if frame == f then
 				equiped[i] = itemLink
 			end
@@ -93,31 +102,12 @@ local function _updateItems(unit, frame)
 
 			local color = "|cffFFFF00"
 
-			-- Check missing enchants and gems
-			if itemLink and (realItemLevel ~= "" and tonumber(realItemLevel) > minItemLevel) then
-				local _, _,  _, enchant, gem1, gem2, gem3 = strsplit(":", itemLink)
-				if slotsToCheck[i] and enchant and enchant == "" then
-					color = "|cffFF0000"
-				end
-
-				local info = C_Item.GetItemStats(itemLink)
-				local numSocket = info["EMPTY_SOCKET_PRISMATIC"] or 0
-				local numGem = 0
-
-				if gem1 and gem1 ~= "" then
-					numGem = numGem + 1
-				end
-				if gem2 and gem2 ~= "" then
-					numGem = numGem + 1
-				end
-				if gem3 and gem3 ~= "" then
-					numGem = numGem + 1
-				end
-				if numGem < numSocket then
-					color = "|cffFF00CC"
-				end
+			local missingEnchant, missingSockets = T.GetEquipmentWarnings(itemLink, i, C.misc.item_level_enchants, C.misc.item_level_sockets)
+			if missingSockets and missingSockets > 0 then
+				color = "|cffFF00CC"
+			elseif missingEnchant then
+				color = "|cffFF0000"
 			end
-
 			frame[i]:SetText(color..realItemLevel)
 		end
 	end
@@ -126,6 +116,7 @@ end
 local function _createStrings()
 	local function _stringFactory(parent)
 		local s = f:CreateFontString(nil, "OVERLAY", "iLvLFont")
+		s.equipmentSlot = parent
 		s:SetPoint("TOP", parent, "TOP", 0, -2)
 
 		return s
@@ -158,6 +149,7 @@ end
 local function _createGStrings()
 	local function _stringFactory(parent)
 		local s = g:CreateFontString(nil, "OVERLAY", "iLvLFont")
+		s.equipmentSlot = parent
 		s:SetPoint("TOP", parent, "TOP", 0, -2)
 
 		return s

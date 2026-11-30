@@ -183,7 +183,7 @@ L_POPUP_ARMORY = "Waffenkammer"
 
 -- Welcome message
 L_WELCOME_LINE_1 = "Willkommen bei BorealUI "
-L_WELCOME_LINE_2_1 = "Gebe /cfg ein, um das Interface zu konfigurieren, oder besuche https://github.com/Malanris/BorealUI_Help"
+L_WELCOME_LINE_2_1 = "Gebe /cfg ein, um das Interface zu konfigurieren, oder besuche https://github.com/Malanris/BorealUI/wiki"
 L_WELCOME_LINE_2_2 = "für weitere Informationen."
 
 -- Combat text

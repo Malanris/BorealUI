@@ -21,7 +21,7 @@ L_GUI_EXPERT_MODE = "专家模式"
 L_GUI_EXPERT_MODE_DESC = "编写你的插件代码"
 L_GUI_RESET_SPELLS_DESC = "Ctrl+左键重置列表"
 L_GUI_INFO = "信息与帮助"
-L_GUI_WIKI_URL = "https://github.com/Malanris/BorealUI_Help"
+L_GUI_WIKI_URL = "https://github.com/Malanris/BorealUI/wiki"
 
 -- Profile
 L.profile = "设定档"

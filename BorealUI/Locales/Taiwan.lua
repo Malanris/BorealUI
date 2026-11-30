@@ -183,7 +183,7 @@ L_POPUP_ARMORY = "英雄榜"
 
 -- Welcome message
 L_WELCOME_LINE_1 = "歡迎使用BorealUI "
-L_WELCOME_LINE_2_1 = "鍵入 /cfg 進行UI設置, 或者訪問 https://github.com/Malanris/BorealUI_Help"
+L_WELCOME_LINE_2_1 = "鍵入 /cfg 進行UI設置, 或者訪問 https://github.com/Malanris/BorealUI/wiki"
 L_WELCOME_LINE_2_2 = "獲取更多信息。"
 
 -- Combat text

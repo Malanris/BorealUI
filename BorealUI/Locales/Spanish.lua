@@ -183,7 +183,7 @@ L_POPUP_ARMORY = "Arsenal"
 
 -- Welcome message
 L_WELCOME_LINE_1 = "Bienvenido a BorealUI "
-L_WELCOME_LINE_2_1 = "Escribe /cfg para configurar la interfaz, o visita https://github.com/Malanris/BorealUI_Help"
+L_WELCOME_LINE_2_1 = "Escribe /cfg para configurar la interfaz, o visita https://github.com/Malanris/BorealUI/wiki"
 L_WELCOME_LINE_2_2 = "para más información."
 
 -- Combat text

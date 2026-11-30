@@ -21,7 +21,7 @@ L_GUI_EXPERT_MODE = "Режим эксперта"
 L_GUI_EXPERT_MODE_DESC = "Редактирование профиля Lua"
 L_GUI_RESET_SPELLS_DESC = "CTRL-клик, чтобы сбросить список"
 L_GUI_INFO = "Помощь"
-L_GUI_WIKI_URL = "https://github.com/Malanris/BorealUI_Help"
+L_GUI_WIKI_URL = "https://github.com/Malanris/BorealUI/wiki"
 
 -- Profile
 L.profile = "Профиль"
@@ -688,3 +688,15 @@ L.misc_click_cast_desc = "Позволяет назначить на клави�
 L.misc_click_cast_filter = "Игнорировать рамки игрока и цели"
 L.misc_chars_currency = "Отслеживать валюту на других персонажах"
 L.misc_chars_currency_desc = "Наведите на иконку необходимой валюты в окне персонажа для вывода информации в подсказке"
+
+L.misc_item_level_enchants = "Предупреждать об отсутствии чар"
+L.misc_item_level_sockets = "Предупреждать о пустых гнёздах"
+L.automation_loot_roll_log = "Записывать решения авторозыгрыша в чат"
+L.settings_search = "Поиск по настройкам"
+L.settings_search_empty = "Настройки не найдены"
+L.misc_spec_item_verdict = "Оценивать экипировку для текущей специализации"
+
+L.announcements_ready_flask = "Проверка готовности: проверять настой"
+L.announcements_ready_food = "Проверка готовности: проверять еду"
+L.announcements_ready_rune = "Проверка готовности: проверять руну усиления"
+L.announcements_keystone_summary = "Показывать итоги ключа"

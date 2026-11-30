@@ -1,32 +1,43 @@
-﻿local T, C, L = unpack(BorealUI)
+local _, C = unpack(BorealUI)
 if C.automation.summon ~= true then return end
 
-----------------------------------------------------------------------------------------
---	Auto confirm summon
-----------------------------------------------------------------------------------------
-local disable = false
-local AutoSummon = CreateFrame("Frame")
-AutoSummon:RegisterEvent("CONFIRM_SUMMON")
-AutoSummon:SetScript("OnEvent", function(_, event)
-	if event == "CONFIRM_SUMMON" then
-		if not UnitAffectingCombat("player") and PlayerCanTeleport() then
-			StaticPopup_Show("CANCEL_SUMMON")
-			C_Timer.After(10, function()
-				if disable then return end
-				if not UnitAffectingCombat("player") and PlayerCanTeleport() then
-					C_SummonInfo.ConfirmSummon()
-					StaticPopup_Hide("CONFIRM_SUMMON")
-				end
-			end)
-		end
-	end
-end)
+local dialog = "BOREALUI_CANCEL_AUTO_SUMMON"
+local delay = 10
+local timer
 
-StaticPopupDialogs["CANCEL_SUMMON"] = {
-	text = LFG_LIST_AUTO_ACCEPT.." ".. string.lower(SUMMONS),
+local function CancelAutoSummon()
+	if timer then
+		timer:Cancel()
+		timer = nil
+	end
+	StaticPopup_Hide(dialog)
+end
+
+local function CanAcceptSummon()
+	return not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") and PlayerCanTeleport()
+end
+
+StaticPopupDialogs[dialog] = {
+	text = LFG_LIST_AUTO_ACCEPT.." "..string.lower(SUMMONS),
 	button1 = CANCEL,
-	OnAccept = function()
-		disable = true
-	end,
-	timeout = 12,
+	OnAccept = CancelAutoSummon,
+	timeout = delay + 2,
 }
+
+local frame = CreateFrame("Frame")
+frame:RegisterEvent("CONFIRM_SUMMON")
+frame:RegisterEvent("CANCEL_SUMMON")
+frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+frame:SetScript("OnEvent", function(_, event)
+	CancelAutoSummon()
+	if event ~= "CONFIRM_SUMMON" or not CanAcceptSummon() then return end
+	if not StaticPopup_Show(dialog) then return end
+
+	timer = C_Timer.NewTimer(delay, function()
+		timer = nil
+		StaticPopup_Hide(dialog)
+		if CanAcceptSummon() and C_SummonInfo.GetSummonConfirmTimeLeft() > 0 then
+			C_SummonInfo.ConfirmSummon()
+		end
+	end)
+end)
