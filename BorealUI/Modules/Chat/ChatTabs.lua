@@ -14,11 +14,26 @@ if C.chat.tabs_mouseover == true then
 end
 
 local Fane = CreateFrame("Frame")
+local legacy = C.skins.shestak_style
+local accent = legacy and C.media.classborder_color or {0.58, 0.82, 0.94}
 
 local updateFS = function(self, _, ...)
 	local fstring = self:GetFontString()
 
-	fstring:SetFont(C.font.chat_tabs_font, C.font.chat_tabs_font_size, C.font.chat_tabs_font_style)
+	if legacy then
+		fstring:SetFont(C.font.chat_tabs_font, C.font.chat_tabs_font_size, C.font.chat_tabs_font_style)
+	else
+		fstring:SetFont(T.borealHeadingFont or C.media.normal_font, math.max(11, C.font.chat_tabs_font_size), "")
+		if not self.BorealUnderline then
+			local line = self:CreateTexture(nil, "OVERLAY")
+			line:SetColorTexture(accent[1], accent[2], accent[3], 0.9)
+			line:SetHeight(1)
+			line:SetPoint("TOPLEFT", fstring, "BOTTOMLEFT", 0, -2)
+			line:SetPoint("TOPRIGHT", fstring, "BOTTOMRIGHT", 0, -2)
+			self.BorealUnderline = line
+		end
+		self.BorealUnderline:SetShown(_G["ChatFrame"..self:GetID()] == SELECTED_CHAT_FRAME)
+	end
 	fstring:SetShadowOffset(C.font.chat_tabs_font_shadow and 1 or 0, C.font.chat_tabs_font_shadow and -1 or 0)
 
 	if (...) then
@@ -28,7 +43,7 @@ end
 
 local OnEnter = function(self)
 	local emphasis = _G["ChatFrame"..self:GetID().."TabFlash"]:IsShown()
-	updateFS(self, emphasis, unpack(C.media.classborder_color))
+	updateFS(self, emphasis, unpack(accent))
 end
 
 local OnLeave = function(self)
@@ -37,7 +52,7 @@ local OnLeave = function(self)
 	local emphasis = _G["ChatFrame"..id.."TabFlash"]:IsShown()
 
 	if _G["ChatFrame"..id] == SELECTED_CHAT_FRAME then
-		r, g, b = unpack(C.media.classborder_color)
+		r, g, b = unpack(accent)
 	elseif emphasis then
 		r, g, b = 1, 0, 0
 	else
@@ -95,7 +110,7 @@ local faneifyTab = function(frame, selected)
 
 		-- We can't trust sel
 		if i == SELECTED_CHAT_FRAME:GetID() then
-			updateFS(frame, nil, unpack(C.media.classborder_color))
+			updateFS(frame, nil, unpack(accent))
 		else
 			updateFS(frame, nil, 1, 1, 1)
 		end

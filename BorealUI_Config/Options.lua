@@ -112,10 +112,17 @@ tinsert(ns.buttons, ResetButton)
 local FontTable
 local LSM = LibStub and LibStub:GetLibrary("LibSharedMedia-3.0", true)
 if LSM then
-	FontTable = LSM:HashTable("font")
+	FontTable = {}
+	for name, path in pairs(LSM:HashTable("font")) do
+		FontTable[name] = path
+	end
+	FontTable["IBM Plex Sans Regular"] = [[Interface\AddOns\BorealUI\Media\Fonts\IBMPlexSans-Regular.ttf]]
+	FontTable["IBM Plex Sans SemiBold"] = [[Interface\AddOns\BorealUI\Media\Fonts\IBMPlexSans-SemiBold.ttf]]
 else
 	FontTable = {
 		"Interface\\AddOns\\BorealUI\\Media\\Fonts\\Normal.ttf",
+		"Interface\\AddOns\\BorealUI\\Media\\Fonts\\IBMPlexSans-Regular.ttf",
+		"Interface\\AddOns\\BorealUI\\Media\\Fonts\\IBMPlexSans-SemiBold.ttf",
 		"Interface\\AddOns\\BorealUI\\Media\\Fonts\\Pixel.ttf",
 		STANDARD_TEXT_FONT
 	}
@@ -1435,7 +1442,9 @@ do
 	local parent = BorealUIOptionsPanel.skins
 
 	local blizzard_frames = ns.CreateCheckBox(parent, "blizzard_frames")
-	blizzard_frames:SetPoint("TOPLEFT", parent.subText, "BOTTOMLEFT", 0, 0)
+	local shestakStyle = ns.CreateCheckBox(parent, "shestak_style")
+	shestakStyle:SetPoint("TOPLEFT", parent.subText, "BOTTOMLEFT", 0, 0)
+	blizzard_frames:SetPoint("TOPLEFT", shestakStyle, "BOTTOMLEFT", 0, 0)
 
 	local bubbles = ns.CreateCheckBox(parent, "bubbles")
 	bubbles:SetPoint("TOPLEFT", blizzard_frames, "BOTTOMLEFT", 0, 0)
@@ -2795,6 +2804,10 @@ do
 
 	local fog_of_war = ns.CreateCheckBox(parent, "fog_of_war")
 	fog_of_war:SetPoint("TOPLEFT", bg_map_stylization, "BOTTOMLEFT", 0, 0)
+
+	local holdOpacity = ns.CreateNumberSlider(parent, "hold_opacity", nil, nil, 25, 100, 5, true, L_GUI_MINIMAP_HOLD_OPACITY)
+	holdOpacity:SetPoint("TOPLEFT", fog_of_war, "BOTTOMLEFT", 0, -20)
+	holdOpacity.needsReload = false
 end
 
 -- Loot
@@ -3399,7 +3412,9 @@ do
 	talents:SetPoint("TOPLEFT", experience, "BOTTOMLEFT", 0, 0)
 
 	local location = ns.CreateCheckBox(parent, "location", L_GUI_STATS_LOCATION)
-	location:SetPoint("TOPLEFT", talents, "BOTTOMLEFT", 0, 0)
+	local movementSpeed = ns.CreateCheckBox(parent, "movement_speed", L_GUI_STATS_MOVEMENT_SPEED)
+	movementSpeed:SetPoint("TOPLEFT", talents, "BOTTOMLEFT", 0, 0)
+	location:SetPoint("TOPLEFT", movementSpeed, "BOTTOMLEFT", 0, 0)
 
 	local coords = ns.CreateCheckBox(parent, "coords", L_GUI_STATS_COORDS)
 	coords:SetPoint("TOPLEFT", location, "BOTTOMLEFT", 0, 0)

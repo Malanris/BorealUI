@@ -16,7 +16,7 @@ frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(_, _, addon)
 	if addon ~= "BorealUI" or addon == "tekticles" then return end
 
-	local NORMAL = C.media.normal_font
+	local NORMAL = T.borealTextFont or C.media.normal_font
 	-- local BLANK = C.media.blank_font
 
 	UIDROPDOWNMENU_DEFAULT_TEXT_HEIGHT = 12

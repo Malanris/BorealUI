@@ -52,6 +52,7 @@ end
 --	Skins options
 ----------------------------------------------------------------------------------------
 C["skins"] = {
+	["shestak_style"] = false,
 	["blizzard_frames"] = false,				-- Blizzard frames skin
 	["bubbles"] = true,							-- Skin Blizzard chat bubbles
 	["minimap_buttons"] = false,				-- Skin addons icons on minimap
@@ -471,6 +472,7 @@ C["bag"] = {
 --	Minimap options
 ----------------------------------------------------------------------------------------
 C["minimap"] = {
+	["hold_opacity"] = 65,
 	["enable"] = true,							-- Enable minimap
 	["on_top"] = false,							-- Move minimap to top right corner
 	["tracking_icon"] = false,					-- Tracking icon
@@ -661,6 +663,7 @@ C["toppanel"] = {
 --	Stats options
 ----------------------------------------------------------------------------------------
 C["stats"] = {
+	["movement_speed"] = true,
 	["clock"] = true,							-- Clock
 	["latency"] = true,							-- Latency
 	["fps"] = true,								-- FPS

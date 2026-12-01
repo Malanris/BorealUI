@@ -8,15 +8,14 @@ local rowbuffs = 16
 local alpha = 0
 local space = 3
 
-local GetFormattedTime = function(s)
-	if s >= 86400 then
-		return format("%dd", floor(s / 86400 + 0.5))
-	elseif s >= 3600 then
-		return format("%dh", floor(s / 3600 + 0.5))
-	elseif s >= 60 then
-		return format("%dm", floor(s / 60 + 0.5))
+local function GetFormattedTime(seconds)
+	local remaining = ceil(seconds)
+	if seconds >= 300 then
+		return format("%dm", ceil(remaining / 60))
+	elseif seconds >= 60 then
+		return format("%d:%02d", floor(remaining / 60), remaining % 60)
 	end
-	return floor(s + 0.5)
+	return tostring(remaining)
 end
 
 local BuffsAnchor = CreateFrame("Frame", "BuffsAnchor", UIParent)

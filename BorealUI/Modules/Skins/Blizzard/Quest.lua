@@ -26,6 +26,75 @@ local function LoadSkin()
 	QuestFrame:CreateBackdrop("Transparent")
 	QuestFrame.backdrop:SetPoint("TOPLEFT", 0, 0)
 	QuestFrame.backdrop:SetPoint("BOTTOMRIGHT", 0, 0)
+	if not C.skins.shestak_style then
+		local backdrop = QuestFrame.backdrop
+		backdrop:SetBackdropColor(0.045, 0.075, 0.10, 0.93)
+		backdrop:SetBackdropBorderColor(0.29, 0.48, 0.59, 1)
+
+		local header = backdrop:CreateTexture(nil, "ARTWORK")
+		header:SetColorTexture(0.09, 0.16, 0.21, 0.92)
+		header:SetPoint("TOPLEFT", 5, -5)
+		header:SetPoint("TOPRIGHT", -5, -5)
+		header:SetHeight(31)
+
+		local footer = backdrop:CreateTexture(nil, "ARTWORK")
+		footer:SetColorTexture(0.075, 0.125, 0.17, 0.94)
+		footer:SetPoint("BOTTOMLEFT", 5, 5)
+		footer:SetPoint("BOTTOMRIGHT", -5, 5)
+		footer:SetHeight(35)
+
+		for _, strip in ipairs({header, footer}) do
+			local rule = backdrop:CreateTexture(nil, "OVERLAY")
+			local edge = strip == header and "BOTTOM" or "TOP"
+			rule:SetColorTexture(0.38, 0.63, 0.74, 0.68)
+			rule:SetPoint(edge.."LEFT", strip)
+			rule:SetPoint(edge.."RIGHT", strip)
+			rule:SetHeight(1)
+		end
+
+		local title = QuestFrame.TitleContainer and QuestFrame.TitleContainer.TitleText or QuestFrameTitleText
+		local buttons = {
+			QuestFrameAcceptButton, QuestFrameCompleteButton, QuestFrameCompleteQuestButton,
+			QuestFrameDeclineButton, QuestFrameGoodbyeButton, QuestFrameGreetingGoodbyeButton,
+		}
+		local pending
+		local function QueueButtonLayout()
+			if pending then return end
+			pending = true
+			C_Timer.After(0, function()
+				pending = false
+				if not QuestFrame:IsShown() then return end
+				local shown, width = {}, 0
+				local gap = 10
+				for _, button in ipairs(buttons) do
+					if button:IsVisible() then
+						width = width + button:GetWidth() + (#shown > 0 and gap or 0)
+						tinsert(shown, button)
+					end
+				end
+				local offset = -width / 2
+				for _, button in ipairs(shown) do
+					button:ClearAllPoints()
+					button:SetPoint("LEFT", footer, "CENTER", offset, 0)
+					offset = offset + button:GetWidth() + gap
+				end
+			end)
+		end
+		QuestFrame:HookScript("OnShow", QueueButtonLayout)
+		for _, button in ipairs(buttons) do
+			button:HookScript("OnShow", QueueButtonLayout)
+			button:HookScript("OnHide", QueueButtonLayout)
+		end
+
+		if title then
+			title:ClearAllPoints()
+			title:SetPoint("LEFT", header, "LEFT", 34, 0)
+			title:SetPoint("RIGHT", header, "RIGHT", -34, 0)
+			title:SetJustifyH("CENTER")
+			title:SetTextColor(0.81, 0.93, 0.98)
+			if T.borealHeadingFont then title:SetFont(T.borealHeadingFont, 14, "") end
+		end
+	end
 
 	QuestFrameAcceptButton:SkinButton(true)
 	QuestFrameDeclineButton:SkinButton(true)
@@ -220,6 +289,16 @@ local function LoadSkin()
 		QuestInfoObjectivesHeader:SetShadowColor(0, 0, 0)
 		QuestInfoRewardsFrame.Header:SetTextColor(1, 0.8, 0)
 		QuestInfoRewardsFrame.Header:SetShadowColor(0, 0, 0)
+		if not C.skins.shestak_style then
+			local owner = parentFrame
+			while owner and owner ~= QuestFrame do owner = owner:GetParent() end
+			if owner == QuestFrame then
+				QuestInfoTitleHeader:SetTextColor(0.82, 0.95, 1)
+				for _, header in ipairs({QuestInfoDescriptionHeader, QuestInfoObjectivesHeader, QuestInfoRewardsFrame.Header}) do
+					header:SetTextColor(0.55, 0.81, 0.91)
+				end
+			end
+		end
 
 		-- Other text
 		QuestInfoDescriptionText:SetTextColor(1, 1, 1)

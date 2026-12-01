@@ -1,5 +1,15 @@
 # BorealUI
 
+## 12.1.5-r3 (2026-12-02)
+
+- Added quest tracker Focus mode with location and completion filters, manual quest pins, and a saved per-character toggle.
+- Added a large translucent minimap on hold. The default shortcut is Shift+Space, and opacity and key binding are configurable.
+- Added movement speed to the bottom HUD, anchored beside the action bars and refreshed every 0.1 seconds.
+- Added Ctrl+left-click on a chat tab to expand or restore the chat window.
+- Introduced IBM Plex Sans, rounded action icons, frost accents, and updated HUD and quest dialog styling. The ShestakUI style remains available.
+- Updated cooldown and buff timers to show minutes and seconds below five minutes. Added countdown numbers for ability charge recovery.
+- Fixed startup positioning of LibDBIcon buttons on the square minimap and reduced taint in world quest tooltip layout.
+
 ## 12.1.5-r2 (2026-12-01)
 
 - Added a Character Audit tab for equipped item level, missing enchants, and empty sockets.

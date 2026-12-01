@@ -1,7 +1,57 @@
 ﻿local T, C, L = unpack(BorealUI)
 
+if not C.skins.shestak_style then
+	C.media.border_color = {0.28, 0.40, 0.47, 1}
+	C.media.backdrop_color = {0.075, 0.10, 0.12, 1}
+	C.media.texture = [[Interface\AddOns\BorealUI\Media\Textures\BorealStatus.tga]]
+	local locale = GetLocale()
+	if locale ~= "zhCN" and locale ~= "zhTW" and locale ~= "koKR" then
+		T.borealTextFont = [[Interface\AddOns\BorealUI\Media\Fonts\IBMPlexSans-Regular.ttf]]
+		T.borealHeadingFont = [[Interface\AddOns\BorealUI\Media\Fonts\IBMPlexSans-SemiBold.ttf]]
+		local bundledPixel = [[Interface\AddOns\BorealUI\Media\Fonts\Pixel.ttf]]
+		local pixelFont = C.media.pixel_font
+		for key, font in pairs(C.font) do
+			if key:match("_font$") and (font == bundledPixel or (font == pixelFont and font ~= C.media.normal_font)) then
+				C.font[key] = T.borealHeadingFont
+				local size = C.font[key.."_size"]
+				if size then C.font[key.."_size"] = math.max(10, size) end
+				C.font[key.."_style"] = "OUTLINE"
+			end
+		end
+		if pixelFont == bundledPixel then
+			C.media.pixel_font = T.borealHeadingFont
+			C.media.pixel_font_size = math.max(10, C.media.pixel_font_size)
+			C.media.pixel_font_style = "OUTLINE"
+		end
+	end
+end
+
 local backdropr, backdropg, backdropb, backdropa = unpack(C.media.backdrop_color)
 local borderr, borderg, borderb, bordera = unpack(C.media.border_color)
+
+function T.StyleFrostFrame(frame, accent)
+	if C.skins.shestak_style then return end
+	local red, green, blue, alpha = frame:GetBackdropColor()
+	local media = [[Interface\AddOns\BorealUI\Media\Textures\]]
+	frame:SetBackdrop({
+		bgFile = C.media.blank, edgeFile = media.."FrostEdge.tga", edgeSize = 8,
+		insets = {left = 3, right = 3, top = 3, bottom = 3},
+	})
+	frame:SetBackdropColor(red, green, blue, alpha)
+	frame:SetBackdropBorderColor(unpack(accent or C.media.border_color))
+
+	for _, right in ipairs({false, true}) do
+		local ice = frame:CreateTexture(nil, "OVERLAY")
+		ice:SetTexture(media.."Icicles.tga")
+		ice:SetSize(27, 18)
+		if right then
+			ice:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, 2)
+			ice:SetTexCoord(1, 0, 0, 1)
+		else
+			ice:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, 2)
+		end
+	end
+end
 
 local Mult = T.mult
 if T.screenHeight > 1200 then
@@ -73,7 +123,7 @@ local function CreateOverlay(f)
 	if f.overlay then return end
 
 	local overlay = f:CreateTexture("$parentOverlay", "BORDER")
-	overlay:SetInside()
+	overlay:SetInside(f, C.skins.shestak_style and 2 or 4, C.skins.shestak_style and 2 or 4)
 	overlay:SetTexture(C.media.blank)
 	overlay:SetVertexColor(0.1, 0.1, 0.1, 1)
 	f.overlay = overlay
@@ -90,6 +140,7 @@ local function CreateBorder(f, i, o)
 			insets = {left = Mult, right = Mult, top = Mult, bottom = Mult}
 		})
 		border:SetBackdropBorderColor(unpack(C.media.backdrop_color))
+		if not C.skins.shestak_style then border:SetAlpha(0) end
 		f.iborder = border
 	end
 
@@ -104,6 +155,7 @@ local function CreateBorder(f, i, o)
 			insets = {left = Mult, right = Mult, top = Mult, bottom = Mult}
 		})
 		border:SetBackdropBorderColor(unpack(C.media.backdrop_color))
+		if not C.skins.shestak_style then border:SetAlpha(0) end
 		f.oborder = border
 	end
 end
@@ -118,14 +170,28 @@ local function GetTemplate(t)
 	end
 end
 
+local frostEdge = [[Interface\AddOns\BorealUI\Media\Textures\FrostEdge.tga]]
+local function ApplyTemplateBackdrop(frame)
+	local width, height = frame:GetSize()
+	local small = canaccessvalue(width) and canaccessvalue(height) and ((width > 0 and width < 12) or (height > 0 and height < 12))
+	if C.skins.shestak_style or small then
+		frame:SetBackdrop({
+			bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = Mult,
+			insets = {left = -Mult, right = -Mult, top = -Mult, bottom = -Mult},
+		})
+		return
+	end
+	frame:SetBackdrop({
+		bgFile = C.media.blank, edgeFile = frostEdge, edgeSize = 5,
+		insets = {left = 3, right = 3, top = 3, bottom = 3},
+	})
+end
+
 local function SetTemplate(f, t)
 	Mixin(f, BackdropTemplateMixin) -- 9.0 to set backdrop
 	GetTemplate(t)
 
-	f:SetBackdrop({
-		bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = Mult,
-		insets = {left = -Mult, right = -Mult, top = -Mult, bottom = -Mult}
-	})
+	ApplyTemplateBackdrop(f)
 
 	if t == "Transparent" then
 		backdropa = C.media.backdrop_alpha
@@ -150,10 +216,7 @@ local function CreatePanel(f, t, w, h, a1, p, a2, x, y)
 	f:SetFrameLevel(3)
 	f:SetFrameStrata("BACKGROUND")
 	f:SetPoint(a1, p, a2, x, y)
-	f:SetBackdrop({
-		bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = Mult,
-		insets = {left = -Mult, right = -Mult, top = -Mult, bottom = -Mult}
-	})
+	ApplyTemplateBackdrop(f)
 
 	if t == "Transparent" then
 		backdropa = C.media.backdrop_alpha
@@ -1364,31 +1427,21 @@ numberFormatter:SetBreakpoints({
 		rounding = Enum.NumericRuleFormatRounding.Up,
 	},
 	{
-		threshold = 59,		-- minute (minus 1 second to not show 60)
-		format = "%.0fm",
+		threshold = 60,
+		format = "%d:%02d",
+		step = 1,
+		rounding = Enum.NumericRuleFormatRounding.Up,
 		components = {
-			{
-				div = 59,
-			},
+			{div = 60, step = 1, rounding = Enum.NumericRuleFormatRounding.Down},
+			{mod = 60},
 		}
 	},
 	{
-		threshold = 3540,	-- 1 hour (minus 1 minute to not show 60m)
-		format = "%.0fh",
+		threshold = 300,
+		format = "%dm",
 		components = {
-			{
-				div = 3540,
-			},
-		}
-	},
-	{
-		threshold = 82800,	-- 1 day (minus 1 hour to not show 24h)
-		format = CreateColor(0.8, 0.8, 0.8, 1):WrapTextInColorCode("%.0fd"),
-		components = {
-			{
-				div = 82800,
-			},
-		}
+			{div = 60, step = 1, rounding = Enum.NumericRuleFormatRounding.Up},
+		},
 	},
 })
 

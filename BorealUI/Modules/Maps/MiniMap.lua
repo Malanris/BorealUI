@@ -6,6 +6,9 @@ if C.minimap.enable ~= true then return end
 ----------------------------------------------------------------------------------------
 local MinimapAnchor = CreateFrame("Frame", "MinimapAnchor", UIParent)
 MinimapAnchor:CreatePanel("ClassColor", C.minimap.size, C.minimap.size, unpack(C.position.minimap))
+if not C.skins.shestak_style then
+	T.StyleFrostFrame(MinimapAnchor, {0.45, 0.69, 0.82, 1})
+end
 
 -- Disable Minimap Cluster
 MinimapCluster:EnableMouse(false)
@@ -407,12 +410,140 @@ MinimapArea:SetScript("OnMouseUp", function(_, button)
 end)
 
 -- Set Square Map Mask
-Minimap:SetMaskTexture(C.media.blank)
+local frostMask = [[Interface\AddOns\BorealUI\Media\Textures\FrostMask.tga]]
+Minimap:SetMaskTexture(C.skins.shestak_style and C.media.blank or frostMask)
 Minimap:SetArchBlobRingAlpha(0)
 Minimap:SetQuestBlobRingAlpha(0)
 
 -- For others mods with a minimap button, set minimap buttons position in square mode
 function GetMinimapShape() return "SQUARE" end
+
+local buttonRefreshPending = false
+local function QueueMinimapButtonRefresh()
+	if buttonRefreshPending then return end
+	buttonRefreshPending = true
+	C_Timer.After(0, function()
+		buttonRefreshPending = false
+		if Minimap:GetParent() ~= MinimapAnchor then return end
+		local icons = LibStub and LibStub("LibDBIcon-1.0", true)
+		if not icons or not icons.GetButtonList or not icons.GetMinimapButton or not icons.Refresh then return end
+		for _, name in ipairs(icons:GetButtonList()) do
+			local button = icons:GetMinimapButton(name)
+			if button and button:GetParent() == Minimap and button:IsShown()
+				and not button:IsProtected() and not button:GetScript("OnUpdate") then
+				icons:Refresh(name)
+			end
+		end
+	end)
+end
+
+-- Addons can position buttons before BorealUI applies the minimap size and anchors.
+local buttonEvents = CreateFrame("Frame")
+buttonEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
+buttonEvents:RegisterEvent("ADDON_LOADED")
+buttonEvents:SetScript("OnEvent", QueueMinimapButtonRefresh)
+Minimap:HookScript("OnSizeChanged", QueueMinimapButtonRefresh)
+
+local heldMap = CreateFrame("Frame", nil, UIParent)
+heldMap:SetFrameStrata("HIGH")
+heldMap:SetPoint("CENTER", UIParent, "CENTER", 0, UIParent:GetHeight() * 0.055)
+heldMap:Hide()
+
+local savedMap
+local bindingName = "BOREALUI_HOLD_MINIMAP"
+
+local function IsBindingHeld(binding)
+	if not binding then return false end
+	if binding:find("SHIFT-", 1, true) and not IsShiftKeyDown() then return false end
+	if binding:find("CTRL-", 1, true) and not IsControlKeyDown() then return false end
+	if binding:find("ALT-", 1, true) and not IsAltKeyDown() then return false end
+	return IsKeyDown((binding:gsub("^.*%-([^%-]+)$", "%1")), true)
+end
+
+local function CloseHeldMap()
+	if not savedMap then return end
+	local state = savedMap
+	savedMap = nil
+	Minimap:SetParent(state.parent)
+	Minimap:ClearAllPoints()
+	for _, point in ipairs(state.points) do Minimap:SetPoint(unpack(point, 1, 5)) end
+	Minimap:SetScale(state.scale)
+	Minimap:SetFrameStrata(state.strata)
+	Minimap:SetFrameLevel(state.level)
+	Minimap:SetAlpha(state.alpha)
+	Minimap:EnableMouse(state.mouse)
+	for _, button in ipairs(state.buttons) do
+		button.frame:SetAlpha(button.alpha)
+		button.frame:EnableMouse(button.mouse)
+	end
+	heldMap:Hide()
+end
+
+function BorealUI_HoldMinimap(keyState)
+	if keyState == "up" then
+		CloseHeldMap()
+		return
+	end
+	if savedMap or not Minimap:IsVisible() or Minimap:GetParent() ~= MinimapAnchor
+		or (InCombatLockdown() and Minimap:IsProtected()) then return end
+
+	savedMap = {
+		parent = Minimap:GetParent(), points = {}, buttons = {},
+		scale = Minimap:GetScale(),
+		strata = Minimap:GetFrameStrata(), level = Minimap:GetFrameLevel(),
+		alpha = Minimap:GetAlpha(), mouse = Minimap:IsMouseEnabled(),
+	}
+	for i = 1, Minimap:GetNumPoints() do savedMap.points[i] = {Minimap:GetPoint(i)} end
+
+	local icons = LibStub and LibStub("LibDBIcon-1.0", true)
+	if icons and icons.GetButtonList and icons.GetMinimapButton then
+		for _, name in ipairs(icons:GetButtonList()) do
+			local button = icons:GetMinimapButton(name)
+			if button and button:GetParent() == Minimap and not button:IsProtected() then
+				tinsert(savedMap.buttons, {frame = button, alpha = button:GetAlpha(), mouse = button:IsMouseEnabled()})
+				button:SetAlpha(0)
+				button:EnableMouse(false)
+			end
+		end
+	end
+
+	local size = UIParent:GetHeight() * 0.55
+	heldMap:SetSize(size, size)
+	heldMap:Show()
+	Minimap:SetParent(heldMap)
+	Minimap:ClearAllPoints()
+	Minimap:SetPoint("CENTER", heldMap, "CENTER")
+	-- Keep the native map viewport size so the terrain and pins scale together.
+	Minimap:SetScale(size / Minimap:GetWidth())
+	Minimap:SetFrameStrata("HIGH")
+	Minimap:SetFrameLevel(heldMap:GetFrameLevel() + 1)
+	Minimap:SetAlpha(C.minimap.hold_opacity / 100)
+	Minimap:EnableMouse(false)
+end
+
+heldMap:SetScript("OnUpdate", function()
+	local first, second = GetBindingKey(bindingName)
+	if not (IsBindingHeld(first) or IsBindingHeld(second)) or not MinimapAnchor:IsShown() then
+		CloseHeldMap()
+	end
+end)
+heldMap:RegisterEvent("PLAYER_LEAVING_WORLD")
+heldMap:RegisterEvent("PLAYER_ENTERING_WORLD")
+heldMap:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_LEAVING_WORLD" then
+		CloseHeldMap()
+		return
+	end
+	local settings = BorealUISettingsPerChar
+	if not settings or settings.HoldMinimapBindingInitialized or InCombatLockdown() then return end
+	local action = GetBindingAction("SHIFT-SPACE")
+	if not GetBindingKey(bindingName) and action == "" then
+		if not SetBinding("SHIFT-SPACE", bindingName) then return end
+		SaveBindings(GetCurrentBindingSet())
+	end
+	settings.HoldMinimapBindingInitialized = true
+end)
+
 
 ----------------------------------------------------------------------------------------
 --	Hide minimap in combat

@@ -499,6 +499,8 @@ local DropDownText = {
 	["DISENCHANT"] = L.automation_loot_roll_disenchant,
 	["Interface\\AddOns\\BorealUI\\Media\\Textures\\Texture.tga"] = "Normal texture",
 	["Interface\\AddOns\\BorealUI\\Media\\Fonts\\Normal.ttf"] = "Normal font",
+	["Interface\\AddOns\\BorealUI\\Media\\Fonts\\IBMPlexSans-Regular.ttf"] = "IBM Plex Sans Regular",
+	["Interface\\AddOns\\BorealUI\\Media\\Fonts\\IBMPlexSans-SemiBold.ttf"] = "IBM Plex Sans SemiBold",
 	["Interface\\AddOns\\BorealUI\\Media\\Fonts\\Pixel.ttf"] = "Pixel Font",
 	[STANDARD_TEXT_FONT] = "Blizzard font",
 	["BLACKLIST"] = L.general_error_blacklist,
@@ -1108,6 +1110,7 @@ init:SetScript("OnEvent", function()
 	end)
 
 	BorealUIOptionsPanel:SetTemplate("Transparent")
+	T.StyleFrostFrame(BorealUIOptionsPanel)
 
 	local sunFrame = CreateFrame("Frame", nil, BorealUIOptionsPanel)
 	sunFrame:SetPoint("LEFT", 10, 9)

@@ -38,6 +38,9 @@ local backdrop = {
 	insets = {left = -T.mult, right = -T.mult, top = -T.mult, bottom = -T.mult}
 }
 
+local tipBackground = C.skins.shestak_style and C.media.backdrop_color or {0.045, 0.07, 0.10}
+local tipBorder = C.skins.shestak_style and C.media.border_color or {0.27, 0.44, 0.55, 1}
+
 for _, tt in pairs(tooltips) do
 	if not C_AddOns.IsAddOnLoaded("Aurora") then
 		tt.NineSlice:SetAlpha(0)
@@ -51,6 +54,10 @@ for _, tt in pairs(tooltips) do
 			bg:SetFrameLevel(0)
 		end
 		bg:SetTemplate("Transparent")
+		if not C.skins.shestak_style then
+			bg:SetBackdropColor(tipBackground[1], tipBackground[2], tipBackground[3], C.media.backdrop_alpha)
+			bg:SetBackdropBorderColor(unpack(tipBorder))
+		end
 
 		local header = tt.CompareHeader
 		if header then
@@ -60,8 +67,8 @@ for _, tt in pairs(tooltips) do
 		end
 
 		tt.GetBackdrop = function() return backdrop end
-		tt.GetBackdropColor = function() return C.media.backdrop_color[1], C.media.backdrop_color[2], C.media.backdrop_color[3], C.media.backdrop_alpha end
-		tt.GetBackdropBorderColor = function() return unpack(C.media.border_color) end
+		tt.GetBackdropColor = function() return tipBackground[1], tipBackground[2], tipBackground[3], C.media.backdrop_alpha end
+		tt.GetBackdropBorderColor = function() return unpack(tipBorder) end
 	end
 end
 
@@ -243,8 +250,17 @@ if C.tooltip.cursor then
 		end
 	end
 
+	local function IsMapTooltipOwner(owner)
+		while owner and owner ~= UIParent do
+			if owner == WorldMapFrame or owner:IsForbidden() then return true end
+			owner = owner:GetParent()
+		end
+		return false
+	end
+
 	hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tooltip, owner)
 		if tooltip ~= GameTooltip or tooltip:IsForbidden() or not canaccessvalue(owner) or not owner then return end
+		if IsMapTooltipOwner(owner) then return end
 
 		local anchorType = tooltip:GetAnchorType()
 		if not canaccessvalue(anchorType) or anchorType == cursorAnchor then return end
@@ -272,12 +288,7 @@ if C.tooltip.cursor then
 		if not canaccessvalue(owner) or not owner or not canaccessvalue(anchorType) or not anchorType then return end
 		if anchorType:find("^ANCHOR_CURSOR") then return end
 
-		-- Keep map pins and their embedded rewards on Blizzard's tooltip path.
-		local parent = owner
-		while parent and parent ~= UIParent do
-			if parent == WorldMapFrame or parent:IsForbidden() then return end
-			parent = parent:GetParent()
-		end
+		if IsMapTooltipOwner(owner) then return end
 
 		trackedOwner, defaultAnchor, defaultPoint = owner, anchorType, nil
 		UpdateCursorAnchor(tooltip)
@@ -670,25 +681,7 @@ if icon then
 	end)
 end
 
-hooksecurefunc("GameTooltip_ShowProgressBar", function(tt)
-	if not tt or tt:IsForbidden() or not tt.progressBarPool then return end
-
-	local frame = tt.progressBarPool:GetNextActive()
-	if (not frame or not frame.Bar) or frame.Bar.backdrop then return end
-
-	local bar = frame.Bar
-	local label = bar.Label
-	if bar then
-		bar:StripTextures()
-		bar:CreateBackdrop("Transparent")
-		bar.backdrop:SetBackdropColor(0.1, 0.1, 0.1, 1)
-		bar:SetStatusBarTexture(C.media.texture)
-		label:ClearAllPoints()
-		label:SetPoint("CENTER", bar, 0, 0)
-		label:SetDrawLayer("OVERLAY")
-		label:SetFont(C.media.pixel_font, C.media.pixel_font_size, C.media.pixel_font_style)
-	end
-end)
+-- Keep Blizzard quest progress bars on their native layout path.
 
 hooksecurefunc("GameTooltip_ShowStatusBar", function(tt)
 	if not tt or tt:IsForbidden() or not tt.statusBarPool then return end

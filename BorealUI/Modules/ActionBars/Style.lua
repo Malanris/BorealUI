@@ -116,12 +116,22 @@ local function StyleNormalButton(button, size)
 		end
 
 		icon:CropIcon()
+		if not C.skins.shestak_style and not button.BorealIconMask then
+			local mask = button:CreateMaskTexture()
+			mask:SetTexture([[Interface\AddOns\BorealUI\Media\Textures\FrostButtonMask.tga]], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			mask:SetAllPoints(icon)
+			icon:AddMaskTexture(mask)
+			button.BorealIconMask = mask
+		end
 		icon:SetDrawLayer("BACKGROUND", 7)
 
 		if highlight then
 			highlight:ClearAllPoints()
 			highlight:SetPoint("TOPLEFT", -4, 4)
 			highlight:SetPoint("BOTTOMRIGHT", 4, -4)
+			if not C.skins.shestak_style then
+				highlight:SetVertexColor(0.53, 0.79, 0.92, 0.74)
+			end
 		end
 
 		button.oborder:SetFrameLevel(button:GetFrameLevel())
@@ -224,6 +234,13 @@ local function StyleSmallButton(button, name, isPet)
 		end
 
 		icon:CropIcon()
+		if not C.skins.shestak_style and not button.BorealIconMask then
+			local mask = button:CreateMaskTexture()
+			mask:SetTexture([[Interface\AddOns\BorealUI\Media\Textures\FrostButtonMask.tga]], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			mask:SetAllPoints(icon)
+			icon:AddMaskTexture(mask)
+			button.BorealIconMask = mask
+		end
 		icon:SetDrawLayer("BACKGROUND", 7)
 
 		if isPet then
@@ -426,4 +443,14 @@ hooksecurefunc(Cooldown_MT, "SetCooldown", function(cooldown)
 	if cooldown:IsForbidden() then return end
 
 	T.SkinCooldown(cooldown, "actionbar")
+end)
+
+-- Blizzard uses a separate cooldown widget for the next charge.
+hooksecurefunc("ActionButton_ApplyCooldown", function(normalCooldown, _, chargeCooldown)
+	if not chargeCooldown or chargeCooldown:IsForbidden() then return end
+	local button = chargeCooldown:GetParent()
+	if not button or button.chargeCooldown ~= chargeCooldown or button.cooldown ~= normalCooldown then return end
+
+	T.SkinCooldown(chargeCooldown, "actionbar")
+	chargeCooldown:SetHideCountdownNumbers(not GetCVarBool("countdownForCooldowns"))
 end)

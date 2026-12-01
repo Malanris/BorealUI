@@ -104,6 +104,16 @@ LPSTAT_CONFIG = {
 		anchor_frame = C.stats.experience and "Experience" or C.stats.durability and "Durability" or C.stats.guild and "Guild" or C.stats.friend and "Friends" or C.stats.fps and "FPS" or C.stats.latency and "Latency" or "Clock", anchor_to = "left", anchor_from = "right",
 		x_off = 3, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
+	MovementSpeed = {
+		enabled = C.stats.movement_speed,
+		width = math.max(48, C.font.stats_font_size * 4),
+		height = math.max(14, C.font.stats_font_size + 2),
+		anchor_frame = C.actionbar.enable and "ExtraButtonAnchor" or "UIParent",
+		anchor_to = "bottomright",
+		anchor_from = C.actionbar.enable and "bottomleft" or "bottom",
+		x_off = C.actionbar.enable and -12 or -300,
+		y_off = C.actionbar.enable and -5 or 8,
+	},
 -- Bottomright block
 	Coords = {
 		enabled = C.stats.coords,

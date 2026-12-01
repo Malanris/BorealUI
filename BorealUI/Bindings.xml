@@ -49,4 +49,7 @@
 	</Binding>
 	<Binding category="L_MISC_HEADER_QUEST" name= "QUEST_BUTTON">
 	</Binding>
+	<Binding category="BINDING_HEADER_BOREALUI_MAP" name="BOREALUI_HOLD_MINIMAP" runOnUp="true" default="SHIFT-SPACE">
+		if BorealUI_HoldMinimap then BorealUI_HoldMinimap(keystate) end
+	</Binding>
 </Bindings>

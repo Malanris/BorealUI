@@ -198,6 +198,16 @@ SkinBlizzUI:SetScript("OnEvent", function(_, _, addon)
 		_G["PetBattleQueueReadyFrame"].AcceptButton:SkinButton()
 		_G["PetBattleQueueReadyFrame"].DeclineButton:SkinButton()
 
+		-- Dropdown menus use a continuous edge and a solid background for legibility.
+		local function StyleDropdownBackdrop(backdrop)
+			backdrop:SetTemplate("Transparent")
+			if C.skins.shestak_style then return end
+			backdrop:SetBackdrop({bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = 1})
+			local r, g, b = unpack(C.media.backdrop_color)
+			backdrop:SetBackdropColor(r, g, b, 0.97)
+			backdrop:SetBackdropBorderColor(unpack(C.media.border_color))
+		end
+
 		-- Reskin Dropdown menu
 		local dropdowns = {"DropDownList", "L_DropDownList", "Lib_DropDownList"}
 		hooksecurefunc("UIDropDownMenu_InitializeHelper", function()
@@ -205,10 +215,10 @@ SkinBlizzUI:SetScript("OnEvent", function(_, _, addon)
 				for i = 1, UIDROPDOWNMENU_MAXLEVELS do
 					local backdrop = _G[name..i.."Backdrop"]
 					if backdrop then
-						backdrop:SetTemplate("Transparent")
+						StyleDropdownBackdrop(backdrop)
 						local menu = _G[name..i.."MenuBackdrop"].NineSlice or _G[name..i.."MenuBackdrop"]
 						if menu then
-							menu:SetTemplate("Transparent")
+							StyleDropdownBackdrop(menu)
 						end
 						if backdrop.Bg then
 							backdrop.Bg:SetAlpha(0)

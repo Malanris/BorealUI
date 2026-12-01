@@ -196,6 +196,41 @@ for name, conf in pairs(modules) do
 	if not conf.enabled then Inject(name) end
 end
 
+if modules.MovementSpeed.enabled then
+	local speedFormat = {
+		breakpointData = {{
+			breakpoint = 0,
+			significandDivisor = (BASE_MOVEMENT_SPEED or 7) / 100,
+			fractionDivisor = 1,
+			abbreviation = "%",
+			abbreviationIsGlobal = false,
+		}},
+	}
+	Inject("MovementSpeed", {
+		text = {
+			update = 0.1,
+			string = function()
+				local inVehicle = UnitInVehicle("player")
+				local speed = GetUnitSpeed(canaccessvalue(inVehicle) and inVehicle and "vehicle" or "player")
+				if C_PlayerInfo.GetGlidingInfo then
+					local gliding, _, flightSpeed = C_PlayerInfo.GetGlidingInfo()
+					if canaccessvalue(gliding) and gliding then
+						if not canaccessvalue(flightSpeed) or (flightSpeed and flightSpeed > 0) then
+							speed = flightSpeed
+						end
+					end
+				end
+				return AbbreviateNumbers(speed, speedFormat)
+			end,
+		},
+		OnEnter = function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine(L_STATS_MOVEMENT_SPEED)
+			GameTooltip:Show()
+		end,
+	})
+end
+
 local function AltUpdate(self)
 	if not self.hovered then return end
 	if IsAltKeyDown() and not self.altdown then self.altdown = true self:GetScript("OnEnter")(self)

@@ -235,7 +235,9 @@ local function SetupChatPosAndFont()
 		end
 
 		-- Font and font style for chat
-		chat:SetFont(C.font.chat_font, fontSize, C.font.chat_font_style)
+		local font = C.font.chat_font
+		if font == C.media.normal_font then font = T.borealTextFont or font end
+		chat:SetFont(font, fontSize, C.font.chat_font_style)
 		chat:SetShadowOffset(C.font.chat_font_shadow and 1 or 0, C.font.chat_font_shadow and -1 or 0)
 
 		-- Force chat position
@@ -478,6 +480,46 @@ hooksecurefunc(ChatFrame1, "SetPoint", function(self, _, _, _, x)
 				self:SetPoint(C.position.chat[1], C.position.chat[2], C.position.chat[3], C.position.chat[4], C.position.chat[5])
 			end
 		end
+	end
+end)
+
+----------------------------------------------------------------------------------------
+--	Temporarily expand the chat dock or a detached chat
+----------------------------------------------------------------------------------------
+local expandedHeights = {}
+
+local function ExpandChatHeight(frame)
+	local bottom = frame:GetBottom()
+	if not canaccessvalue(bottom) or not bottom then return end
+	local scale = frame:GetEffectiveScale()
+	local top = UIParent:GetTop() * UIParent:GetEffectiveScale()
+	local height = math.min(top / scale - bottom, UIParent:GetHeight() * UIParent:GetEffectiveScale() / scale * 0.75)
+	if height > frame:GetHeight() then
+		expandedHeights[frame] = frame:GetHeight()
+		frame:SetHeight(height)
+	end
+end
+
+local function RestoreChatHeights()
+	for frame, height in pairs(expandedHeights) do frame:SetHeight(height) end
+	wipe(expandedHeights)
+end
+
+hooksecurefunc("FCF_Tab_OnClick", function(tab, button)
+	if button ~= "LeftButton" or not IsControlKeyDown() then return end
+
+	local chat = _G["ChatFrame"..tab:GetID()]
+	if not chat then return end
+	if next(expandedHeights) then
+		RestoreChatHeights()
+		return
+	end
+	if chat.isDocked then
+		for _, frame in pairs(FCFDock_GetChatFrames(GENERAL_CHAT_DOCK)) do ExpandChatHeight(frame) end
+	elseif chat == ChatFrame4 and ChatFrameRightAnchor then
+		ExpandChatHeight(ChatFrameRightAnchor)
+	else
+		ExpandChatHeight(chat)
 	end
 end)
 
