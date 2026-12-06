@@ -70,6 +70,14 @@ if profile.loot and profile.loot.auto_greed == true then
 	end
 end
 
+-- Preserve the style of profiles saved before the style dropdown.
+if profile.skins then
+	if profile.skins.style == nil and profile.skins.shestak_style == true then
+		profile.skins.style = "ShestakUI"
+	end
+	profile.skins.shestak_style = nil
+end
+
 -- Apply or remove saved settings as needed
 for group, options in pairs(profile) do
 	if C[group] then

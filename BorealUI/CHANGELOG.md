@@ -1,5 +1,56 @@
 # BorealUI
 
+## 12.1.7-r6
+
+- Equipped bags can now be replaced or removed from the bag window footer. Empty bag slots remain visible.
+- Quest tracker Focus keeps the currently super-tracked quest visible, even in another zone or when it is ready to turn in.
+- Fixed an Auctionator skin error when the optional bug report link is missing.
+- Fixed missing fishing rod and profession equipment icons by preserving Blizzard's slot textures.
+
+## 12.1.7-r5
+
+- Added a thicker yellow border for active quest targets on nameplates, with its own toggle.
+- Added a compact quest objective counter with a skull for kills and a bag for collection objectives. Removed the exclamation mark and updated the setting labels.
+- Restored the native quest item button in the objective tracker and removed a Blizzard function override to reduce blocked actions.
+- Updated main action bar paging for vehicles and temporary quest forms. Applied cooldown styling directly to action buttons, with charge countdowns following the game setting.
+- Spread the current-instance wardrobe set scan across frames to reduce stalls.
+- Removed the extra UI panel hook and left power-widget positioning, status bars, text widgets, and the minimum level for tooltip item levels to Blizzard.
+
+## 12.1.7-r4
+
+- Added a style selector for BorealUI, ShestakUI, and Blizzard UI. Existing ShestakUI preferences migrate to the new selector.
+- Blizzard UI uses the native frames, fonts, and Edit Mode while keeping BorealUI automation, quest tracker Focus, minimap enlargement, and the configured status displays.
+- Added categories and search to the character, Warband, and guild banks. Character and Warband bank categories combine purchased tabs in a single view.
+- Sped up junk selling and kept the queue moving after a temporary pause or an item that fails to sell.
+- Fixed the duplicate oGlow registration error, matched the Character Audit tab and main menu button to the Blizzard style, and replaced unsupported separators in some labels.
+- Moved the Blizzard group loot banner toggle to the Loot settings and clarified which notification it hides.
+- Renamed the expansion report button setting so it applies to any expansion.
+- Anchored cast labels to the timer so long boss spell names stay clear of the countdown.
+
+## 12.1.7-r3
+
+- Reworked the built-in bags with movable layout, compact category columns, saved collapse and visibility preferences, and case-insensitive search by item or category.
+- Added separate groups for pets and mounts, Warband gear, legacy gear tokens, old crafting materials, and junk. Added editable junk exceptions and item-level, consumable, and token rules.
+- Added automatic selling from the Junk category and a separate group for items the vendor will not buy. Added shared auto-repair and auto-sell toggles in Automation and the bag menu.
+- Added separate bag and reagent capacity counters, compact bag icons, tracked currencies, and item-level updates for equipment loaded asynchronously.
+- Updated the bottom status bar typography and spacing, and kept the bag counters, location, and coordinates at the bottom right.
+- Matched NPC dialogue styling to quest windows and corrected the position of selected tab labels in Collections and the Wardrobe.
+- Added an optional Wardrobe Sets filter for the current raid or dungeon, using set labels and appearance sources, and fixed duplicate registration of its menu entry.
+- Fixed missing vendor icons and updated Inspect and Trainer skin compatibility.
+
+## 12.1.7-r2
+
+- Updated mail attachment highlighting and oGlow to use the current Blizzard mail methods.
+- Fixed startup errors in the minimap and script error window skins.
+- Updated the Toy Box progress tracker, profession book, and crafting link button skins.
+- Updated mailbox navigation, the group finder, and the flight map for Blizzard UI changes.
+- Restored Character Audit and fixed character tab alignment and header sizing.
+- Guarded restricted values in tooltips, statistics, cooldowns, and group buff checks.
+
+## 12.1.7-r1
+
+- Updated both addon manifests for World of Warcraft Retail 12.1.7 (Interface 120107).
+
 ## 12.1.5-r3 (2026-12-02)
 
 - Added quest tracker Focus mode with location and completion filters, manual quest pins, and a saved per-character toggle.

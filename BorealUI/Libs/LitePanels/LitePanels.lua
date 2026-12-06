@@ -167,15 +167,16 @@ function lpanels:MakePanel(f)
 			-- Keep text string and frame height/width the same if nil
 			if i == "" and (not f.width or not f.height or f.width == 0 or f.height == 0) then
 				local function settext()
-					panel:SetWidth(text:GetStringWidth())
-					panel:SetHeight(text:GetStringHeight())
+					local width, height = text:GetStringWidth(), text:GetStringHeight()
+					if (not f.width or f.width == 0) and canaccessvalue(width) then panel:SetWidth(width) end
+					if (not f.height or f.height == 0) and canaccessvalue(height) then panel:SetHeight(height) end
 				end
 				hooksecurefunc(text, "SetText", settext)
 			end
 
 			-- Texts font
 			if t.font and not strmatch(t.font, "[/\\]") then t.font = C.font.stats_font end
-			local flags = C.font.stats_font_style
+			local flags = t.flags or C.font.stats_font_style
 			if t.mono then flags = (flags and flags..", " or "").."MONOCHROME" end
 			text:SetFont(t.font or d.text.font, t.size or d.text.size, flags)
 			if not text:GetFont() then -- handle invalid font error

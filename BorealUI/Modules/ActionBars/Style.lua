@@ -1,4 +1,5 @@
 ﻿local T, C, L, _ = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.actionbar.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------
@@ -277,7 +278,7 @@ end
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-frame:SetScript("OnEvent", function()
+frame:SetScript("OnEvent", function(self)
 	for i = 1, 12 do
 		StyleNormalButton(_G["ActionButton"..i], C.actionbar.editor and C.actionbar.bar1_size)
 		StyleNormalButton(_G["MultiBarBottomLeftButton"..i], C.actionbar.editor and C.actionbar.bar2_size)
@@ -290,7 +291,7 @@ frame:SetScript("OnEvent", function()
 	end
 
 	StyleNormalButton(ExtraActionButton1)
-	frame:UnregisterAllEvents()
+	self:UnregisterEvent("PLAYER_ENTERING_WORLD")
 end)
 
 local function SetupFlyoutButton(button)
@@ -435,22 +436,3 @@ hooksecurefunc(AssistedCombatManager, "SetAssistedHighlightFrameShown", function
 	end
 end)
 
-----------------------------------------------------------------------------------------
---	Cooldowns
-----------------------------------------------------------------------------------------
-local Cooldown_MT = getmetatable(_G.ActionButton1Cooldown).__index
-hooksecurefunc(Cooldown_MT, "SetCooldown", function(cooldown)
-	if cooldown:IsForbidden() then return end
-
-	T.SkinCooldown(cooldown, "actionbar")
-end)
-
--- Blizzard uses a separate cooldown widget for the next charge.
-hooksecurefunc("ActionButton_ApplyCooldown", function(normalCooldown, _, chargeCooldown)
-	if not chargeCooldown or chargeCooldown:IsForbidden() then return end
-	local button = chargeCooldown:GetParent()
-	if not button or button.chargeCooldown ~= chargeCooldown or button.cooldown ~= normalCooldown then return end
-
-	T.SkinCooldown(chargeCooldown, "actionbar")
-	chargeCooldown:SetHideCountdownNumbers(not GetCVarBool("countdownForCooldowns"))
-end)

@@ -17,11 +17,11 @@
 	<Script file="Config\Profiles.lua"/>
 
 	<Script file="Core\GUI.lua"/>
+	<Script file="Core\Style.lua"/>
 	<Script file="Core\PixelPerfect.lua"/>
 
 	<Include file="Libs\oUF\oUF.xml"/>
 	<Include file="Libs\oGlow\oGlow.xml"/>
-	<Script file="Modules\Blizzard\LibShowUIPanel.lua"/>
 	<Script file="Libs\LitePanels\LitePanels.lua"/>
 	<Script file="Libs\LitePanels\Layout.lua"/>
 	<Script file="Config\DataText.lua"/>
@@ -194,6 +194,7 @@
 	<Script file="Modules\Quests\AutoAccept.lua"/>
 	<Script file="Modules\Quests\AutoButton.lua"/>
 	<Script file="Modules\Quests\ObjectiveTracker.lua"/>
+	<Script file="Modules\Quests\ObjectiveTrackerFocus.lua"/>
 	<Script file="Modules\Quests\WowheadLink.lua"/>
 
 	<Include file="Modules\Skins\Blizzard\!LoadFrames.xml"/>

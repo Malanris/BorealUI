@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.skins.my_role_play ~= true or not C_AddOns.IsAddOnLoaded("MyRolePlay") then return end
 
 ----------------------------------------------------------------------------------------

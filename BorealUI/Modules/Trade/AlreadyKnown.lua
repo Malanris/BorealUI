@@ -60,18 +60,24 @@ local function IsKnown(itemLink)
 end
 
 -- Mail frame
-local function OpenMailFrame_UpdateButtonPositions()
+local function UpdateKnownMailAttachments()
+	local mailID = InboxFrame.openMailID
+	if not mailID or mailID <= 0 then return end
 	for i = 1, ATTACHMENTS_MAX_RECEIVE do
-		local button = _G["OpenMailAttachmentButton"..i]
+		local button = OpenMailFrame.OpenMailAttachments and OpenMailFrame.OpenMailAttachments[i] or _G["OpenMailAttachmentButton"..i]
 		if button then
-			local name, _, _, _, canUse = GetInboxItem(InboxFrame.openMailID, i)
-			if name and canUse and IsKnown(GetInboxItemLink(InboxFrame.openMailID, i)) then
+			local name, _, _, _, _, canUse = GetInboxItem(mailID, i)
+			if name and canUse and IsKnown(GetInboxItemLink(mailID, i)) then
 				SetItemButtonTextureVertexColor(button, color.r, color.g, color.b)
 			end
 		end
 	end
 end
-hooksecurefunc("OpenMailFrame_UpdateButtonPositions", OpenMailFrame_UpdateButtonPositions)
+if OpenMailFrame and OpenMailFrame.UpdateButtonPositions then
+	hooksecurefunc(OpenMailFrame, "UpdateButtonPositions", UpdateKnownMailAttachments)
+elseif OpenMailFrame_UpdateButtonPositions then
+	hooksecurefunc("OpenMailFrame_UpdateButtonPositions", UpdateKnownMailAttachments)
+end
 
 -- Loot frame
 local function LootFrame_UpdateButton(self)

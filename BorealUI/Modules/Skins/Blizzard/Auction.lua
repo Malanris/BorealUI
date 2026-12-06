@@ -348,14 +348,18 @@ local function LoadSkin()
 			local editboxes = {
 				list.SearchOptions.SearchString,
 				selling.SaleItemFrame.Quantity.InputBox,
-				config.DiscordLink.InputBox,
-				config.BugReportLink.InputBox,
 				cancelling.SearchFilter,
 				AuctionatorBuyCommodityFrame.DetailsContainer.Quantity,
 			}
 
 			for i = 1, #editboxes do
 				T.SkinEditBox(editboxes[i])
+			end
+			for _, key in ipairs({"DiscordLink", "BugReportLink"}) do
+				local link = config[key]
+				if link and link.InputBox then
+					T.SkinEditBox(link.InputBox)
+				end
 			end
 			selling.SaleItemFrame.Quantity.InputBox.backdrop:SetPoint("TOPLEFT", 2, 4)
 			selling.SaleItemFrame.Quantity.InputBox.backdrop:SetPoint("BOTTOMRIGHT", -2, 2)

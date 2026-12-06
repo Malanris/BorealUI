@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.unitframe.enable ~= true and C.nameplate.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------

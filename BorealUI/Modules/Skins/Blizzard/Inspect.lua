@@ -9,9 +9,10 @@ local function LoadSkin()
 	InspectFrameInset:StripTextures(true)
 	InspectFrame:CreateBackdrop("Transparent")
 	InspectFrame.backdrop:SetAllPoints()
-	T.SkinCloseButton(InspectFrameCloseButton)
+	T.SkinCloseButton(InspectFrame.CloseButton or InspectFrameCloseButton)
 	InspectPaperDollFrame.ViewButton:SkinButton()
-	InspectFramePortrait:SetAlpha(0)
+	local portrait = InspectFrame.Portrait or (InspectFrame.PortraitContainer and InspectFrame.PortraitContainer.portrait) or InspectFramePortrait
+	if portrait then portrait:SetAlpha(0) end
 
 	for i = 1, 4 do
 		T.SkinTab(_G["InspectFrameTab"..i])

@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.nameplate.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------
@@ -881,16 +882,28 @@ local function style(self, unit)
 		self.HealerIcon:Hide()
 	end
 
-	-- Quest Icon
-	if C.nameplate.quests then
-		self.QuestIcon = self:CreateTexture(nil, "OVERLAY", nil, 7)
-		self.QuestIcon:SetSize((C.nameplate.height * 2), (C.nameplate.height * 2))
-		self.QuestIcon:SetPoint("RIGHT", self.Health, "LEFT", -5, 0)
+	-- Quest indicator
+	if C.nameplate.quests or C.nameplate.quest_border then
+		self.QuestIcon = CreateFrame("Frame", nil, self)
+		self.QuestIcon:SetAllPoints(self.Health)
 		self.QuestIcon:Hide()
 
+		local border = CreateFrame("Frame", nil, self.Health)
+		border:SetPoint("TOPLEFT", self.Health, "TOPLEFT", -1, 1)
+		border:SetPoint("BOTTOMRIGHT", self.Health, "BOTTOMRIGHT", 1, -1)
+		CreateBorderFrame(border)
+		border.backdrop:Hide()
+		border.bordertop:SetHeight(2)
+		border.borderbottom:SetHeight(2)
+		border.borderleft:SetWidth(2)
+		border.borderright:SetWidth(2)
+		SetColorBorder(border, 1, 0.82, 0)
+		border:Hide()
+		self.QuestIcon.Border = border
+
 		self.QuestIcon.Text = self:CreateFontString(nil, "OVERLAY")
-		self.QuestIcon.Text:SetPoint("RIGHT", self.QuestIcon, "LEFT", -1, 0)
-		self.QuestIcon.Text:SetFont(C.font.nameplates_font, C.font.nameplates_font_size * 2, C.font.nameplates_font_style)
+		self.QuestIcon.Text:SetPoint("RIGHT", self.Health, "LEFT", -6, 0)
+		self.QuestIcon.Text:SetFont(C.font.nameplates_font, C.font.nameplates_font_size, C.font.nameplates_font_style)
 		self.QuestIcon.Text:SetShadowOffset(C.font.nameplates_font_shadow and 1 or 0, C.font.nameplates_font_shadow and -1 or 0)
 
 		self.QuestIcon.Item = self:CreateTexture(nil, "OVERLAY")

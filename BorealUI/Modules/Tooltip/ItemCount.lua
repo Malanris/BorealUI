@@ -6,8 +6,10 @@ if C.tooltip.enable ~= true or C.tooltip.item_count ~= true then return end
 ----------------------------------------------------------------------------------------
 local function OnTooltipSetItem(self, data)
 	if self ~= GameTooltip or self:IsForbidden() then return end
-	local num = C_Item.GetItemCount(data.id, true, nil, true, true)
-	if num > 1 then
+	local id = data and data.id
+	if not canaccessvalue(id) or not id then return end
+	local num = C_Item.GetItemCount(id, true, nil, true, true)
+	if canaccessvalue(num) and num > 1 then
 		self:AddLine("|cffffffff"..L_TOOLTIP_ITEM_COUNT.." "..num.."|r")
 	end
 end

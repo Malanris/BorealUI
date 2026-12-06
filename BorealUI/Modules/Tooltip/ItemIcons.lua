@@ -5,9 +5,12 @@ if C.tooltip.enable ~= true or C.tooltip.item_icon ~= true then return end
 --	Adds item icons to tooltips(Tipachu by Tuller)
 ----------------------------------------------------------------------------------------
 local function setTooltipIcon(self, icon)
-	local title = icon and _G[self:GetName().."TextLeft1"]
+	if not canaccessvalue(icon) or not icon then return end
+	local name = self:GetName()
+	local title = name and _G[name.."TextLeft1"]
+	if not title then return end
 	local text = title:GetText()
-	if title and text and canaccessvalue(text) and not text:find("|T"..icon) then
+	if canaccessvalue(text) and text and not text:find("|T"..icon, 1, true) then
 		title:SetFormattedText("|T%s:20:20:0:0:64:64:5:59:5:59:%d|t %s", icon, 20, text)
 	end
 end
@@ -23,7 +26,7 @@ local whiteTooltip = {
 
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(self, data)
 	if whiteTooltip[self] and not self:IsForbidden() then
-		if data and data.id then
+		if data and canaccessvalue(data.id) and data.id then
 			setTooltipIcon(self, C_Item.GetItemIconByID(data.id))
 		end
 	end
@@ -31,7 +34,7 @@ end)
 
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Spell, function(self, data)
 	if whiteTooltip[self] and not self:IsForbidden() then
-		if data and data.id then
+		if data and canaccessvalue(data.id) and data.id then
 			setTooltipIcon(self, select(3, GetSpellInfo(data.id)))
 		end
 	end
@@ -41,7 +44,7 @@ TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Macro, function(sel
 	if whiteTooltip[self] and not self:IsForbidden() then
 		local lineData = data.lines and data.lines[1]
 		local tooltipType = lineData and lineData.tooltipType
-		if not tooltipType then return end
+		if not canaccessvalue(tooltipType) or not tooltipType or not canaccessvalue(lineData.tooltipID) or not lineData.tooltipID then return end
 
 		if tooltipType == 0 then -- item
 			setTooltipIcon(self, C_Item.GetItemIconByID(lineData.tooltipID))

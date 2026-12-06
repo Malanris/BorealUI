@@ -1,13 +1,11 @@
 ﻿local T, C, L = unpack(BorealUI)
 
-if not C.skins.shestak_style then
+if T.borealStyle then
 	C.media.border_color = {0.28, 0.40, 0.47, 1}
 	C.media.backdrop_color = {0.075, 0.10, 0.12, 1}
 	C.media.texture = [[Interface\AddOns\BorealUI\Media\Textures\BorealStatus.tga]]
 	local locale = GetLocale()
 	if locale ~= "zhCN" and locale ~= "zhTW" and locale ~= "koKR" then
-		T.borealTextFont = [[Interface\AddOns\BorealUI\Media\Fonts\IBMPlexSans-Regular.ttf]]
-		T.borealHeadingFont = [[Interface\AddOns\BorealUI\Media\Fonts\IBMPlexSans-SemiBold.ttf]]
 		local bundledPixel = [[Interface\AddOns\BorealUI\Media\Fonts\Pixel.ttf]]
 		local pixelFont = C.media.pixel_font
 		for key, font in pairs(C.font) do
@@ -30,7 +28,7 @@ local backdropr, backdropg, backdropb, backdropa = unpack(C.media.backdrop_color
 local borderr, borderg, borderb, bordera = unpack(C.media.border_color)
 
 function T.StyleFrostFrame(frame, accent)
-	if C.skins.shestak_style then return end
+	if not T.borealStyle then return end
 	local red, green, blue, alpha = frame:GetBackdropColor()
 	local media = [[Interface\AddOns\BorealUI\Media\Textures\]]
 	frame:SetBackdrop({
@@ -174,6 +172,14 @@ local frostEdge = [[Interface\AddOns\BorealUI\Media\Textures\FrostEdge.tga]]
 local function ApplyTemplateBackdrop(frame)
 	local width, height = frame:GetSize()
 	local small = canaccessvalue(width) and canaccessvalue(height) and ((width > 0 and width < 12) or (height > 0 and height < 12))
+	if T.blizzardStyle and not small then
+		frame:SetBackdrop({
+			bgFile = [[Interface\Tooltips\UI-Tooltip-Background]],
+			edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], edgeSize = 12,
+			insets = {left = 3, right = 3, top = 3, bottom = 3},
+		})
+		return
+	end
 	if C.skins.shestak_style or small then
 		frame:SetBackdrop({
 			bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = Mult,
@@ -675,6 +681,7 @@ function T.SkinTab(tab, bg)
 end
 
 function T.SkinNextPrevButton(btn, left, scroll)
+	if not btn then return end
 	local normal, pushed, disabled
 	local frameName = btn.GetName and btn:GetName()
 	local isPrevButton = frameName and (string.find(frameName, "Left") or string.find(frameName, "Prev") or string.find(frameName, "Decrement") or string.find(frameName, "Back")) or left
@@ -794,6 +801,7 @@ function T.SkinRotateButton(btn)
 end
 
 function T.SkinEditBox(frame, width, height)
+	if not frame then return end
 	frame:DisableDrawLayer("BACKGROUND")
 
 	frame:CreateBackdrop("Overlay")
@@ -1476,6 +1484,8 @@ function T.SkinCooldown(cooldown, name)
 
 	cooldown.styled = true
 end
+
+if T.blizzardStyle then return end
 
 local LoadBlizzardSkin = CreateFrame("Frame")
 LoadBlizzardSkin:RegisterEvent("ADDON_LOADED")

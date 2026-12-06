@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.actionbar.enable ~= true or C.actionbar.toggle_mode ~= true then return end
 
 ----------------------------------------------------------------------------------------

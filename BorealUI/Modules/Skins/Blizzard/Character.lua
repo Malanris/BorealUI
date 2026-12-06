@@ -245,9 +245,14 @@ local function LoadSkin()
 	T.SkinIconSelectionFrame(GearManagerPopupFrame)
 
 	-- Handle Tabs at bottom of character frame
-	for i = 1, 4 do
-		T.SkinTab(_G["CharacterFrameTab"..i])
+	for i = 1, CharacterFrame.numTabs or 3 do
+		local tab = _G["CharacterFrameTab"..i]
+		if tab then
+			tab.selectedTextY = tab.deselectedTextY or 2
+			if not tab.backdrop then T.SkinTab(tab) end
+		end
 	end
+	PanelTemplates_UpdateTabs(CharacterFrame)
 
 	-- Buttons used to toggle between equipment manager, titles, and character stats
 	local function FixSidebarTabCoords()

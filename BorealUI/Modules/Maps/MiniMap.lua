@@ -1,10 +1,133 @@
 local T, C, L = unpack(BorealUI)
 if C.minimap.enable ~= true then return end
 
+local MinimapAnchor
+
+local heldMap = CreateFrame("Frame", nil, UIParent)
+heldMap:SetFrameStrata("HIGH")
+heldMap:SetPoint("CENTER", UIParent, "CENTER", 0, UIParent:GetHeight() * 0.055)
+heldMap:Hide()
+
+local savedMap
+local bindingName = "BOREALUI_HOLD_MINIMAP"
+
+local function IsBindingHeld(binding)
+	if not binding then return false end
+	if binding:find("SHIFT-", 1, true) and not IsShiftKeyDown() then return false end
+	if binding:find("CTRL-", 1, true) and not IsControlKeyDown() then return false end
+	if binding:find("ALT-", 1, true) and not IsAltKeyDown() then return false end
+	return IsKeyDown((binding:gsub("^.*%-([^%-]+)$", "%1")), true)
+end
+
+local function CloseHeldMap()
+	if not savedMap then return end
+	local state = savedMap
+	savedMap = nil
+	Minimap:SetParent(state.parent)
+	Minimap:ClearAllPoints()
+	for _, point in ipairs(state.points) do Minimap:SetPoint(unpack(point, 1, 5)) end
+	Minimap:SetScale(state.scale)
+	Minimap:SetFrameStrata(state.strata)
+	Minimap:SetFrameLevel(state.level)
+	Minimap:SetAlpha(state.alpha)
+	Minimap:EnableMouse(state.mouse)
+	for _, button in ipairs(state.buttons) do
+		button.frame:SetAlpha(button.alpha)
+		button.frame:EnableMouse(button.mouse)
+	end
+	heldMap:Hide()
+end
+
+function BorealUI_HoldMinimap(keyState)
+	if keyState == "up" then
+		CloseHeldMap()
+		return
+	end
+	if savedMap or not Minimap:IsVisible() or (MinimapAnchor and Minimap:GetParent() ~= MinimapAnchor)
+		or (InCombatLockdown() and Minimap:IsProtected()) then return end
+
+	savedMap = {
+		parent = Minimap:GetParent(), points = {}, buttons = {},
+		scale = Minimap:GetScale(),
+		strata = Minimap:GetFrameStrata(), level = Minimap:GetFrameLevel(),
+		alpha = Minimap:GetAlpha(), mouse = Minimap:IsMouseEnabled(),
+	}
+	for i = 1, Minimap:GetNumPoints() do savedMap.points[i] = {Minimap:GetPoint(i)} end
+
+	local icons = LibStub and LibStub("LibDBIcon-1.0", true)
+	if icons and icons.GetButtonList and icons.GetMinimapButton then
+		for _, name in ipairs(icons:GetButtonList()) do
+			local button = icons:GetMinimapButton(name)
+			if button and button:GetParent() == Minimap and not button:IsProtected() then
+				tinsert(savedMap.buttons, {frame = button, alpha = button:GetAlpha(), mouse = button:IsMouseEnabled()})
+				button:SetAlpha(0)
+				button:EnableMouse(false)
+			end
+		end
+	end
+
+	local size = UIParent:GetHeight() * 0.55
+	heldMap:SetSize(size, size)
+	heldMap:Show()
+	Minimap:SetParent(heldMap)
+	Minimap:ClearAllPoints()
+	Minimap:SetPoint("CENTER", heldMap, "CENTER")
+	-- Keep the native map viewport size so the terrain and pins scale together.
+	Minimap:SetScale(size / Minimap:GetWidth())
+	Minimap:SetFrameStrata("HIGH")
+	Minimap:SetFrameLevel(heldMap:GetFrameLevel() + 1)
+	Minimap:SetAlpha(C.minimap.hold_opacity / 100)
+	Minimap:EnableMouse(false)
+end
+
+heldMap:SetScript("OnUpdate", function()
+	local first, second = GetBindingKey(bindingName)
+	if savedMap and (not (IsBindingHeld(first) or IsBindingHeld(second)) or not savedMap.parent:IsVisible()) then
+		CloseHeldMap()
+	end
+end)
+heldMap:RegisterEvent("PLAYER_LEAVING_WORLD")
+heldMap:RegisterEvent("PLAYER_ENTERING_WORLD")
+heldMap:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_LEAVING_WORLD" then
+		CloseHeldMap()
+		return
+	end
+	local settings = BorealUISettingsPerChar
+	if not settings or settings.HoldMinimapBindingInitialized or InCombatLockdown() then return end
+	local action = GetBindingAction("SHIFT-SPACE")
+	if not GetBindingKey(bindingName) and action == "" then
+		if not SetBinding("SHIFT-SPACE", bindingName) then return end
+		SaveBindings(GetCurrentBindingSet())
+	end
+	settings.HoldMinimapBindingInitialized = true
+end)
+
+
+SLASH_FARMMODE1 = "/farmmode"
+SLASH_FARMMODE2 = "/афкььщву"
+SLASH_FARMMODE3 = "/fm"
+SLASH_FARMMODE4 = "/аь"
+
+if T.blizzardStyle then
+	local normalScale
+	SlashCmdList.FARMMODE = function()
+		if InCombatLockdown() then return end
+		if normalScale then
+			MinimapCluster:SetScale(normalScale)
+			normalScale = nil
+		else
+			normalScale = MinimapCluster:GetScale()
+			MinimapCluster:SetScale(normalScale * 1.65)
+		end
+	end
+	return
+end
+
 ----------------------------------------------------------------------------------------
 --	Minimap border
 ----------------------------------------------------------------------------------------
-local MinimapAnchor = CreateFrame("Frame", "MinimapAnchor", UIParent)
+MinimapAnchor = CreateFrame("Frame", "MinimapAnchor", UIParent)
 MinimapAnchor:CreatePanel("ClassColor", C.minimap.size, C.minimap.size, unpack(C.position.minimap))
 if not C.skins.shestak_style then
 	T.StyleFrostFrame(MinimapAnchor, {0.45, 0.69, 0.82, 1})
@@ -56,6 +179,8 @@ frame:SetScript("OnEvent", function(self, event)
 	QueueStatusButton:ClearAllPoints()
 	QueueStatusButton:SetPoint("TOP", Minimap, "TOP", 1, -1)
 	QueueStatusButton:SetParent(Minimap)
+	QueueStatusButton:SetFrameStrata("TOOLTIP")
+	QueueStatusButton:SetFrameLevel(20)
 	QueueStatusButton:SetScale(0.5)
 
 	local fixingQueueStatusPoint = false
@@ -150,7 +275,7 @@ Minimap:SetFrameLevel(2)
 
 -- Hide Border
 MinimapCompassTexture:Hide()
-MinimapCluster.BorderTop:StripTextures()
+if MinimapCluster.BorderTop then MinimapCluster.BorderTop:StripTextures() end
 
 -- Hide Zoom Buttons
 Minimap.ZoomIn:Kill()
@@ -444,105 +569,6 @@ buttonEvents:RegisterEvent("ADDON_LOADED")
 buttonEvents:SetScript("OnEvent", QueueMinimapButtonRefresh)
 Minimap:HookScript("OnSizeChanged", QueueMinimapButtonRefresh)
 
-local heldMap = CreateFrame("Frame", nil, UIParent)
-heldMap:SetFrameStrata("HIGH")
-heldMap:SetPoint("CENTER", UIParent, "CENTER", 0, UIParent:GetHeight() * 0.055)
-heldMap:Hide()
-
-local savedMap
-local bindingName = "BOREALUI_HOLD_MINIMAP"
-
-local function IsBindingHeld(binding)
-	if not binding then return false end
-	if binding:find("SHIFT-", 1, true) and not IsShiftKeyDown() then return false end
-	if binding:find("CTRL-", 1, true) and not IsControlKeyDown() then return false end
-	if binding:find("ALT-", 1, true) and not IsAltKeyDown() then return false end
-	return IsKeyDown((binding:gsub("^.*%-([^%-]+)$", "%1")), true)
-end
-
-local function CloseHeldMap()
-	if not savedMap then return end
-	local state = savedMap
-	savedMap = nil
-	Minimap:SetParent(state.parent)
-	Minimap:ClearAllPoints()
-	for _, point in ipairs(state.points) do Minimap:SetPoint(unpack(point, 1, 5)) end
-	Minimap:SetScale(state.scale)
-	Minimap:SetFrameStrata(state.strata)
-	Minimap:SetFrameLevel(state.level)
-	Minimap:SetAlpha(state.alpha)
-	Minimap:EnableMouse(state.mouse)
-	for _, button in ipairs(state.buttons) do
-		button.frame:SetAlpha(button.alpha)
-		button.frame:EnableMouse(button.mouse)
-	end
-	heldMap:Hide()
-end
-
-function BorealUI_HoldMinimap(keyState)
-	if keyState == "up" then
-		CloseHeldMap()
-		return
-	end
-	if savedMap or not Minimap:IsVisible() or Minimap:GetParent() ~= MinimapAnchor
-		or (InCombatLockdown() and Minimap:IsProtected()) then return end
-
-	savedMap = {
-		parent = Minimap:GetParent(), points = {}, buttons = {},
-		scale = Minimap:GetScale(),
-		strata = Minimap:GetFrameStrata(), level = Minimap:GetFrameLevel(),
-		alpha = Minimap:GetAlpha(), mouse = Minimap:IsMouseEnabled(),
-	}
-	for i = 1, Minimap:GetNumPoints() do savedMap.points[i] = {Minimap:GetPoint(i)} end
-
-	local icons = LibStub and LibStub("LibDBIcon-1.0", true)
-	if icons and icons.GetButtonList and icons.GetMinimapButton then
-		for _, name in ipairs(icons:GetButtonList()) do
-			local button = icons:GetMinimapButton(name)
-			if button and button:GetParent() == Minimap and not button:IsProtected() then
-				tinsert(savedMap.buttons, {frame = button, alpha = button:GetAlpha(), mouse = button:IsMouseEnabled()})
-				button:SetAlpha(0)
-				button:EnableMouse(false)
-			end
-		end
-	end
-
-	local size = UIParent:GetHeight() * 0.55
-	heldMap:SetSize(size, size)
-	heldMap:Show()
-	Minimap:SetParent(heldMap)
-	Minimap:ClearAllPoints()
-	Minimap:SetPoint("CENTER", heldMap, "CENTER")
-	-- Keep the native map viewport size so the terrain and pins scale together.
-	Minimap:SetScale(size / Minimap:GetWidth())
-	Minimap:SetFrameStrata("HIGH")
-	Minimap:SetFrameLevel(heldMap:GetFrameLevel() + 1)
-	Minimap:SetAlpha(C.minimap.hold_opacity / 100)
-	Minimap:EnableMouse(false)
-end
-
-heldMap:SetScript("OnUpdate", function()
-	local first, second = GetBindingKey(bindingName)
-	if not (IsBindingHeld(first) or IsBindingHeld(second)) or not MinimapAnchor:IsShown() then
-		CloseHeldMap()
-	end
-end)
-heldMap:RegisterEvent("PLAYER_LEAVING_WORLD")
-heldMap:RegisterEvent("PLAYER_ENTERING_WORLD")
-heldMap:SetScript("OnEvent", function(_, event)
-	if event == "PLAYER_LEAVING_WORLD" then
-		CloseHeldMap()
-		return
-	end
-	local settings = BorealUISettingsPerChar
-	if not settings or settings.HoldMinimapBindingInitialized or InCombatLockdown() then return end
-	local action = GetBindingAction("SHIFT-SPACE")
-	if not GetBindingKey(bindingName) and action == "" then
-		if not SetBinding("SHIFT-SPACE", bindingName) then return end
-		SaveBindings(GetCurrentBindingSet())
-	end
-	settings.HoldMinimapBindingInitialized = true
-end)
 
 
 ----------------------------------------------------------------------------------------
@@ -594,20 +620,11 @@ if C.minimap.on_top then
 		BuffsAnchor:SetPoint("TOPRIGHT", MinimapAnchor, "TOPLEFT", -25 * space, 0)
 	end
 
-	LPSTAT_CONFIG.Location.tip_frame = MinimapAnchor
-	LPSTAT_CONFIG.Location.tip_anchor = "TOPRIGHT"
-	LPSTAT_CONFIG.Location.tip_x = 0
-	LPSTAT_CONFIG.Location.tip_y = 0
-
 	local frame = CreateFrame("Frame")
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 	frame:SetScript("OnEvent", function()
 		frame:UnregisterEvent("PLAYER_ENTERING_WORLD")
 		local positionTable = T.CurrentProfile()
-		if LP_Coords then
-			LP_Coords:ClearAllPoints()
-			LP_Coords:SetPoint("BOTTOMRIGHT", MinimapAnchor, "TOPRIGHT", 4, 5)
-		end
 		if TeleportMenu then
 			TeleportMenu:ClearAllPoints()
 			TeleportMenu:SetPoint("TOPLEFT", MinimapAnchor, "BOTTOMLEFT", 0, -13)
@@ -676,10 +693,7 @@ SlashCmdList.FARMMODE = function()
 		T.FarmMode = false
 	end
 end
-SLASH_FARMMODE1 = "/farmmode"
-SLASH_FARMMODE2 = "/афкььщву"
-SLASH_FARMMODE3 = "/fm"
-SLASH_FARMMODE4 = "/аь"
+
 
 ----------------------------------------------------------------------------------------
 --	Farm mode mouseover button(by m2jest1c)

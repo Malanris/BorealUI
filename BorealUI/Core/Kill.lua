@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 
 ----------------------------------------------------------------------------------------
 --	Kill all stuff on default UI that we don't need

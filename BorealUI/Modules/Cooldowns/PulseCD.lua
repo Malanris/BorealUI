@@ -113,11 +113,15 @@ local function OnUpdate(_, update)
                     end)
 				end
 				local cooldown = getCooldownDetails()
-				if (C.pulsecooldown.whitelist and not T.pulse_ignored_spells[cooldown.name]) or (not C.pulsecooldown.whitelist and T.pulse_ignored_spells[cooldown.name]) then
+				if not canaccessvalue(cooldown.name) or not canaccessvalue(cooldown.start)
+					or not canaccessvalue(cooldown.duration) or not canaccessvalue(cooldown.enabled)
+					or not canaccessvalue(cooldown.texture) then
+					watching[i] = nil
+				elseif (C.pulsecooldown.whitelist and not T.pulse_ignored_spells[cooldown.name]) or (not C.pulsecooldown.whitelist and T.pulse_ignored_spells[cooldown.name]) then
 					watching[i] = nil
 				else
 					if cooldown.enabled ~= 0 then
-                        if cooldown.duration and cooldown.duration > threshold and cooldown.texture then
+                        if cooldown.start and cooldown.duration and cooldown.duration > threshold and cooldown.texture then
                             cooldowns[i] = getCooldownDetails
                         end
                     end

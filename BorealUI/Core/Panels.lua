@@ -115,50 +115,52 @@ end)
 ----------------------------------------------------------------------------------------
 --	Bottom line
 ----------------------------------------------------------------------------------------
-if C.stats.bottom_line then
-	local bottompanel = CreateFrame("Frame", "BottomPanel", UIParent)
-	bottompanel:CreatePanel("ClassColor", 1, 1, "BOTTOM", UIParent, "BOTTOM", 0, 20)
-	bottompanel:SetPoint("LEFT", UIParent, "LEFT", 21, 0)
-	bottompanel:SetPoint("RIGHT", UIParent, "RIGHT", -21, 0)
-end
-
-----------------------------------------------------------------------------------------
---	Chat background
-----------------------------------------------------------------------------------------
-if C.chat.enable then
-	if C.chat.background == true then
-		local chatbd = CreateFrame("Frame", "ChatBackground", UIParent)
-		chatbd:CreatePanel("Transparent", C.chat.width + 7, C.chat.height + 4, "TOPLEFT", ChatFrame1, "TOPLEFT", -3, 1)
-		chatbd:SetBackdropBorderColor(unpack(C.media.classborder_color))
-		chatbd:SetBackdropColor(0, 0, 0, C.chat.background_alpha)
-
-		if C.chat.tabs_mouseover ~= true then
-			local chattabs = CreateFrame("Frame", "ChatTabsPanel", UIParent)
-			chattabs:CreatePanel("Transparent", chatbd:GetWidth(), 20, "BOTTOM", chatbd, "TOP", 0, 3)
-			chattabs:SetBackdropBorderColor(unpack(C.media.classborder_color))
-			chattabs:SetBackdropColor(0, 0, 0, C.chat.background_alpha)
-		end
-	elseif C.stats.bottom_line then
-		local leftpanel = CreateFrame("Frame", "LeftPanel", UIParent)
-		leftpanel:CreatePanel("ClassColor", 1, C.chat.height - 1, "BOTTOMLEFT", BottomPanel, "LEFT", 0, 0)
+if not T.blizzardStyle then
+	if C.stats.bottom_line then
+		local bottompanel = CreateFrame("Frame", "BottomPanel", UIParent)
+		bottompanel:CreatePanel("ClassColor", 1, 1, "BOTTOM", UIParent, "BOTTOM", 0, 20)
+		bottompanel:SetPoint("LEFT", UIParent, "LEFT", 21, 0)
+		bottompanel:SetPoint("RIGHT", UIParent, "RIGHT", -21, 0)
 	end
 
-	if C.chat.second_frame then
+	----------------------------------------------------------------------------------------
+	--	Chat background
+	----------------------------------------------------------------------------------------
+	if C.chat.enable then
 		if C.chat.background == true then
-			local chatbd = CreateFrame("Frame", "ChatBackgroundRight", UIParent)
-			chatbd:CreatePanel("Transparent", C.chat.width + 7, C.chat.height + 4, "TOPLEFT", ChatFrame4, "TOPLEFT", -3, 1)
+			local chatbd = CreateFrame("Frame", "ChatBackground", UIParent)
+			chatbd:CreatePanel("Transparent", C.chat.width + 7, C.chat.height + 4, "TOPLEFT", ChatFrame1, "TOPLEFT", -3, 1)
 			chatbd:SetBackdropBorderColor(unpack(C.media.classborder_color))
 			chatbd:SetBackdropColor(0, 0, 0, C.chat.background_alpha)
 
 			if C.chat.tabs_mouseover ~= true then
-				local chattabs = CreateFrame("Frame", "ChatTabsPanelRight", UIParent)
+				local chattabs = CreateFrame("Frame", "ChatTabsPanel", UIParent)
 				chattabs:CreatePanel("Transparent", chatbd:GetWidth(), 20, "BOTTOM", chatbd, "TOP", 0, 3)
 				chattabs:SetBackdropBorderColor(unpack(C.media.classborder_color))
 				chattabs:SetBackdropColor(0, 0, 0, C.chat.background_alpha)
 			end
 		elseif C.stats.bottom_line then
-			local leftpanel = CreateFrame("Frame", "RightPanel", UIParent)
-			leftpanel:CreatePanel("ClassColor", 1, C.chat.height - 1, "BOTTOMRIGHT", BottomPanel, "RIGHT", 0, 0)
+			local leftpanel = CreateFrame("Frame", "LeftPanel", UIParent)
+			leftpanel:CreatePanel("ClassColor", 1, C.chat.height - 1, "BOTTOMLEFT", BottomPanel, "LEFT", 0, 0)
+		end
+
+		if C.chat.second_frame then
+			if C.chat.background == true then
+				local chatbd = CreateFrame("Frame", "ChatBackgroundRight", UIParent)
+				chatbd:CreatePanel("Transparent", C.chat.width + 7, C.chat.height + 4, "TOPLEFT", ChatFrame4, "TOPLEFT", -3, 1)
+				chatbd:SetBackdropBorderColor(unpack(C.media.classborder_color))
+				chatbd:SetBackdropColor(0, 0, 0, C.chat.background_alpha)
+
+				if C.chat.tabs_mouseover ~= true then
+					local chattabs = CreateFrame("Frame", "ChatTabsPanelRight", UIParent)
+					chattabs:CreatePanel("Transparent", chatbd:GetWidth(), 20, "BOTTOM", chatbd, "TOP", 0, 3)
+					chattabs:SetBackdropBorderColor(unpack(C.media.classborder_color))
+					chattabs:SetBackdropColor(0, 0, 0, C.chat.background_alpha)
+				end
+			elseif C.stats.bottom_line then
+				local leftpanel = CreateFrame("Frame", "RightPanel", UIParent)
+				leftpanel:CreatePanel("ClassColor", 1, C.chat.height - 1, "BOTTOMRIGHT", BottomPanel, "RIGHT", 0, 0)
+			end
 		end
 	end
 end

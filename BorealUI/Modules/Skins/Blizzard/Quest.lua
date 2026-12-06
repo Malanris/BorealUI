@@ -4,6 +4,44 @@ if C.skins.blizzard_frames ~= true then return end
 ----------------------------------------------------------------------------------------
 --	Quest skin
 ----------------------------------------------------------------------------------------
+function T.StyleQuestDialog(frame, legacyTitle)
+	local backdrop = frame.backdrop
+	backdrop:SetBackdropColor(0.045, 0.075, 0.10, 0.93)
+	backdrop:SetBackdropBorderColor(0.29, 0.48, 0.59, 1)
+
+	local header = backdrop:CreateTexture(nil, "ARTWORK")
+	header:SetColorTexture(0.09, 0.16, 0.21, 0.92)
+	header:SetPoint("TOPLEFT", 5, -5)
+	header:SetPoint("TOPRIGHT", -5, -5)
+	header:SetHeight(31)
+
+	local footer = backdrop:CreateTexture(nil, "ARTWORK")
+	footer:SetColorTexture(0.075, 0.125, 0.17, 0.94)
+	footer:SetPoint("BOTTOMLEFT", 5, 5)
+	footer:SetPoint("BOTTOMRIGHT", -5, 5)
+	footer:SetHeight(35)
+
+	for _, strip in ipairs({header, footer}) do
+		local rule = backdrop:CreateTexture(nil, "OVERLAY")
+		local edge = strip == header and "BOTTOM" or "TOP"
+		rule:SetColorTexture(0.38, 0.63, 0.74, 0.68)
+		rule:SetPoint(edge.."LEFT", strip)
+		rule:SetPoint(edge.."RIGHT", strip)
+		rule:SetHeight(1)
+	end
+
+	local title = frame.TitleContainer and frame.TitleContainer.TitleText or legacyTitle
+	if title then
+		title:ClearAllPoints()
+		title:SetPoint("LEFT", header, "LEFT", 34, 0)
+		title:SetPoint("RIGHT", header, "RIGHT", -34, 0)
+		title:SetJustifyH("CENTER")
+		title:SetTextColor(0.81, 0.93, 0.98)
+		if T.borealHeadingFont then title:SetFont(T.borealHeadingFont, 14, "") end
+	end
+	return header, footer
+end
+
 local function LoadSkin()
 	QuestFrame:StripTextures(true)
 	QuestFrameInset:StripTextures(true)
@@ -27,32 +65,7 @@ local function LoadSkin()
 	QuestFrame.backdrop:SetPoint("TOPLEFT", 0, 0)
 	QuestFrame.backdrop:SetPoint("BOTTOMRIGHT", 0, 0)
 	if not C.skins.shestak_style then
-		local backdrop = QuestFrame.backdrop
-		backdrop:SetBackdropColor(0.045, 0.075, 0.10, 0.93)
-		backdrop:SetBackdropBorderColor(0.29, 0.48, 0.59, 1)
-
-		local header = backdrop:CreateTexture(nil, "ARTWORK")
-		header:SetColorTexture(0.09, 0.16, 0.21, 0.92)
-		header:SetPoint("TOPLEFT", 5, -5)
-		header:SetPoint("TOPRIGHT", -5, -5)
-		header:SetHeight(31)
-
-		local footer = backdrop:CreateTexture(nil, "ARTWORK")
-		footer:SetColorTexture(0.075, 0.125, 0.17, 0.94)
-		footer:SetPoint("BOTTOMLEFT", 5, 5)
-		footer:SetPoint("BOTTOMRIGHT", -5, 5)
-		footer:SetHeight(35)
-
-		for _, strip in ipairs({header, footer}) do
-			local rule = backdrop:CreateTexture(nil, "OVERLAY")
-			local edge = strip == header and "BOTTOM" or "TOP"
-			rule:SetColorTexture(0.38, 0.63, 0.74, 0.68)
-			rule:SetPoint(edge.."LEFT", strip)
-			rule:SetPoint(edge.."RIGHT", strip)
-			rule:SetHeight(1)
-		end
-
-		local title = QuestFrame.TitleContainer and QuestFrame.TitleContainer.TitleText or QuestFrameTitleText
+		local _, footer = T.StyleQuestDialog(QuestFrame, QuestFrameTitleText)
 		local buttons = {
 			QuestFrameAcceptButton, QuestFrameCompleteButton, QuestFrameCompleteQuestButton,
 			QuestFrameDeclineButton, QuestFrameGoodbyeButton, QuestFrameGreetingGoodbyeButton,
@@ -86,14 +99,6 @@ local function LoadSkin()
 			button:HookScript("OnHide", QueueButtonLayout)
 		end
 
-		if title then
-			title:ClearAllPoints()
-			title:SetPoint("LEFT", header, "LEFT", 34, 0)
-			title:SetPoint("RIGHT", header, "RIGHT", -34, 0)
-			title:SetJustifyH("CENTER")
-			title:SetTextColor(0.81, 0.93, 0.98)
-			if T.borealHeadingFont then title:SetFont(T.borealHeadingFont, 14, "") end
-		end
 	end
 
 	QuestFrameAcceptButton:SkinButton(true)

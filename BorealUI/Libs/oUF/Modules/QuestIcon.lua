@@ -1,5 +1,5 @@
 local T, C, L = unpack(BorealUI)
-if C.nameplate.enable ~= true or C.nameplate.quests ~= true then return end
+if not C.nameplate.enable or not (C.nameplate.quests or C.nameplate.quest_border) then return end
 
 ----------------------------------------------------------------------------------------
 --	Show quest icon on nameplates (based on code from ElvUI)
@@ -9,12 +9,12 @@ local oUF = ns.oUF or oUF
 assert(oUF, "oUF not loaded")
 
 local QuestIcon = {
-	indexByID = {}, --[questID] = questIndex
 	activeQuests = {} --[questTitle] = questID
 }
 
 local ScanTooltip = CreateFrame("GameTooltip", "oUF_QuestIconTooltip", UIParent, "GameTooltipTemplate")
 local ThreatTooltip = THREAT_TOOLTIP:gsub("%%d", "%%d-")
+local KillIcon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 
 local function CheckTextForQuest(text)
 	local x, y = strmatch(text, "(%d+)/(%d+)")
@@ -32,7 +32,7 @@ local function GetQuests(unitID)
 	local _, instanceType = IsInInstance()
 	if instanceType == "arena" or instanceType == "pvp" or instanceType == "raid" or C_ChallengeMode.IsChallengeModeActive() then return end
 
-	if not canaccessvalue(unitID) or IsInInstance() then return end -- BETA secret error in dungeon
+	if not canaccessvalue(unitID) or not unitID or IsInInstance() then return end -- BETA secret error in dungeon
 	ScanTooltip:SetOwner(_G.UIParent, "ANCHOR_NONE")
 	ScanTooltip:SetUnit(unitID)
 	ScanTooltip:Show()
@@ -41,12 +41,11 @@ local function GetQuests(unitID)
 	for i = 3, ScanTooltip:NumLines() do
 		local str = _G["oUF_QuestIconTooltipTextLeft" .. i]
 		local text = str and str:GetText()
-		if not canaccessvalue(text) then return end
-		if not text or text == "" then return end
-
-		if UnitIsPlayer(text) then
+		if not canaccessvalue(text) then break end
+		if text and text ~= "" and UnitIsPlayer(text) then
 			notMyQuest = text ~= T.name
-		elseif text and not notMyQuest then
+			activeID = nil
+		elseif text and text ~= "" and not notMyQuest then
 			local count, percent = CheckTextForQuest(text)
 
 			-- this line comes from one line up in the tooltip
@@ -54,14 +53,17 @@ local function GetQuests(unitID)
 			if activeQuest then activeID = activeQuest end
 
 			if count then
-				local type, index, texture, _
+				local type, texture, _
 				if activeID then
-					index = QuestIcon.indexByID[activeID]
-					_, texture = GetQuestLogSpecialItemInfo(index)
-					for i = 1, GetNumQuestLeaderBoards(index) or 0 do
-						local text, objectiveType, finished = GetQuestObjectiveInfo(activeID, i, false)
-						if text and not finished and (objectiveType == "item" or objectiveType == "object") then
+					local index = C_QuestLog.GetLogIndexForQuestID(activeID)
+					if index then
+						_, texture = GetQuestLogSpecialItemInfo(index)
+					end
+					for _, objective in ipairs(C_QuestLog.GetQuestObjectives(activeID) or {}) do
+						if not objective.finished and (objective.type == "item" or objective.type == "object") then
 							type = "LOOT_ITEM"
+						elseif not objective.finished and objective.type == "monster" and not percent and not type then
+							type = "KILL"
 						end
 					end
 				end
@@ -76,9 +78,6 @@ local function GetQuests(unitID)
 					itemTexture = texture,
 					objectiveCount = count,
 					questType = type or "DEFAULT",
-					-- below keys are currently unused
-					questLogIndex = index,
-					questID = activeID
 				}
 			end
 		end
@@ -90,6 +89,7 @@ end
 
 local function hideIcons(element)
 	element:Hide()
+	element.Border:Hide()
 	element.Item:Hide()
 	element.Text:SetText("")
 end
@@ -107,6 +107,20 @@ local function Update(self, event, arg1)
 
 	hideIcons(element)
 
+	local isQuestUnit
+	if C.nameplate.quest_border and canaccessvalue(unit) and unit and C_QuestLog.UnitIsRelatedToActiveQuest then
+		local canAttack = UnitCanAttack("player", unit)
+		if canaccessvalue(canAttack) and canAttack then
+			local related = C_QuestLog.UnitIsRelatedToActiveQuest(unit)
+			if canaccessvalue(related) then
+				isQuestUnit = related
+				element.Border:SetShown(related)
+			end
+		end
+	end
+
+	if not C.nameplate.quests and isQuestUnit ~= nil then return end
+
 	local QuestList = GetQuests(unit)
 	if not QuestList then return end
 
@@ -117,22 +131,25 @@ local function Update(self, event, arg1)
 		local isPercent = quest.isPercent
 
 		if isPercent or objectiveCount > 0 then
-			element:Show()
-			if element.Text and (isPercent or objectiveCount > 0) then
+			if C.nameplate.quest_border and isQuestUnit == nil and objectiveCount > 0 then
+				element.Border:Show()
+			end
+			if C.nameplate.quests then
+				element:Show()
 				element.Text:SetText(objectiveCount)
 				if isPercent then
 					element.Text:SetTextColor(0.2, 1, 1)
 				else
 					element.Text:SetTextColor(1, 0.82, 0)
 				end
-			end
-
-			if questType == "QUEST_ITEM" then
-				element.Item:Show()
-				element.Item:SetTexture(quest.itemTexture)
-			elseif questType == "LOOT_ITEM" then
-				element.Item:Show()
-				element.Item:SetTexture(133639)
+				local icon = quest.itemTexture
+				if questType == "LOOT_ITEM" then
+					icon = 133639
+				elseif questType == "KILL" then
+					icon = KillIcon
+				end
+				element.Item:SetTexture(icon)
+				element.Item:SetShown(icon ~= nil)
 			end
 		end
 	end
@@ -160,10 +177,6 @@ local function Enable(self)
 		element.__owner = self
 		element.ForceUpdate = ForceUpdate
 
-		if element:IsObjectType("Texture") and not element:GetAtlas() then
-			element:SetAtlas("worldquest-tracker-questmarker")
-		end
-
 		self:RegisterEvent("QUEST_LOG_UPDATE", Path, true)
 		self:RegisterEvent("UNIT_NAME_UPDATE", Path, true)
 		self:RegisterEvent("PLAYER_ENTERING_WORLD", Path, true)
@@ -177,7 +190,6 @@ end
 local function Disable(self)
 	local element = self.QuestIcon
 	if element then
-		element:Hide()
 		hideIcons(element)
 
 		self:UnregisterEvent("QUEST_LOG_UPDATE", Path)
@@ -191,14 +203,11 @@ frame:RegisterEvent("QUEST_ACCEPTED")
 frame:RegisterEvent("QUEST_REMOVED")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function(self, event)
-	wipe(QuestIcon.indexByID)
 	wipe(QuestIcon.activeQuests)
 
 	for i = 1, C_QuestLog.GetNumQuestLogEntries() do
 		local id = C_QuestLog.GetQuestIDForLogIndex(i)
 		if id and id > 0 then
-			QuestIcon.indexByID[id] = i
-
 			local title = C_QuestLog.GetTitleForLogIndex(i)
 			if title then QuestIcon.activeQuests[title] = id end
 		end

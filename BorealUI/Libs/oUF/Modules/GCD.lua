@@ -34,6 +34,10 @@ end
 local function Update(self)
 	local bar = self.GCD
 	local start, dur = GetSpellCooldown(61304)
+	if not canaccessvalue(start) or not canaccessvalue(dur) then
+		bar:Hide()
+		return
+	end
 	if dur and dur > 0 and dur <= 2 then
 		usingspell = 1
 		starttime = start

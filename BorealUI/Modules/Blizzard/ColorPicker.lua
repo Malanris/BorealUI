@@ -1,4 +1,5 @@
 ﻿local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.general.color_picker ~= true then return end
 
 ----------------------------------------------------------------------------------------

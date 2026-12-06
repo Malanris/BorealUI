@@ -45,15 +45,15 @@ T.MoverFrames = {
 	PrivateAnchor
 }
 
-if C.actionbar.bar7_enable then
+if not T.blizzardStyle and C.actionbar.bar7_enable then
 	tinsert(T.MoverFrames, Bar7Holder)
 end
 
-if C.actionbar.bar8_enable then
+if not T.blizzardStyle and C.actionbar.bar8_enable then
 	tinsert(T.MoverFrames, Bar8Holder)
 end
 
-if C.actionbar.editor then
+if not T.blizzardStyle and C.actionbar.editor then
 	tinsert(T.MoverFrames, Bar1Holder)
 	tinsert(T.MoverFrames, Bar2Holder)
 	tinsert(T.MoverFrames, Bar3Holder)

@@ -35,7 +35,7 @@ local inbox = function()
 end
 
 local letter = function()
-	if not InboxFrame.openMailID then return end
+	if not InboxFrame.openMailID or InboxFrame.openMailID <= 0 then return end
 
 	for i = 1, ATTACHMENTS_MAX_RECEIVE do
 		local itemLink = GetInboxItemLink(InboxFrame.openMailID, i)
@@ -69,8 +69,16 @@ local enable = function(self)
 	self:RegisterEvent("MAIL_SEND_SUCCESS", send)
 
 	if not hook then
-		hooksecurefunc("OpenMail_Update", hookLetter)
-		hooksecurefunc("InboxFrame_Update", hookInbox)
+		if OpenMailFrame.Update then
+			hooksecurefunc(OpenMailFrame, "Update", hookLetter)
+		elseif OpenMail_Update then
+			hooksecurefunc("OpenMail_Update", hookLetter)
+		end
+		if InboxFrame.Update then
+			hooksecurefunc(InboxFrame, "Update", hookInbox)
+		elseif InboxFrame_Update then
+			hooksecurefunc("InboxFrame_Update", hookInbox)
+		end
 		hook = true
 	end
 end

@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.unitframe.unit_castbar ~= true or C.unitframe.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------

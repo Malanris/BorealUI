@@ -1,4 +1,5 @@
 ﻿local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C_AddOns.IsAddOnLoaded("MoveAnything") then return end
 
 ----------------------------------------------------------------------------------------

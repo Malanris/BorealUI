@@ -9,6 +9,7 @@ if T.client ~= "ruRU" then return end
 L_ANNOUNCE_FF_NOFOOD = "Нет еды: "
 L_ANNOUNCE_FF_NOFLASK = "Нет настоя: "
 L_ANNOUNCE_FF_ALLBUFFED = "Еда и настой есть у всех. Можно щемить!"
+L_ANNOUNCE_FF_UNAVAILABLE = "Часть эффектов группы недоступна для проверки."
 L_ANNOUNCE_FF_CHECK_BUTTON = "Проверка еды и настоя"
 
 -- Says thanks for some spells
@@ -111,7 +112,7 @@ L_ERRORFRAME_L = "Щелкните, чтобы посмотреть ошибки
 -- Bags
 L_BAG_SHOW_BAGS = "Показать сумки"
 L_BAG_RIGHT_CLICK_SEARCH = "ПКМ для поиска"
-L_BAG_STACK_MENU = "Сложить"
+L_BAG_STACK_MENU = "Объединить стопки"
 L_BAG_RIGHT_CLICK_CLOSE = "ПКМ, чтобы открыть меню"
 
 -- Grab mail
@@ -313,7 +314,7 @@ L_CHARACTER_AUDIT_EMPTY = "Пусто"
 L_CHARACTER_AUDIT_OK = "В порядке"
 L_CHARACTER_AUDIT_ENCHANT = "Чары"
 L_CHARACTER_AUDIT_SOCKETS = "Гнёзда: %d"
-L_CHARACTER_AUDIT_SPEC = "BorealUI · %s"
+L_CHARACTER_AUDIT_SPEC = "BorealUI - %s"
 L_CHARACTER_AUDIT_UPGRADE = "Хорошая замена"
 L_CHARACTER_AUDIT_DOWNGRADE = "Скорее ухудшение"
 L_CHARACTER_AUDIT_FIT = "Подходит текущей специализации"
@@ -350,7 +351,9 @@ L_KEYSTONE_LOOT = "Твоя экипировка из ключа"
 L_KEYSTONE_NO_LOOT = "Пока нет данных о добыче"
 
 L_TRACKER_FOCUS = "Фокус"
-L_STATS_MOVEMENT_SPEED = "Текущая скорость · 100% = обычный бег"
+L_STATS_MOVEMENT_SPEED = "Текущая скорость (100% = обычный бег)"
+L_BOREAL_BAG_FREE = "Свободные ячейки"
+L_BOREAL_BAG_OTHER = "Другие предметы"
 L_TRACKER_FOCUS_FILTERS = "Фильтры квестов"
 L_TRACKER_FOCUS_PINS = "Закрепить квесты"
 L_TRACKER_FOCUS_IN_PROGRESS = "В процессе в этой локации"

@@ -15,17 +15,12 @@ local function LoadSkin()
 		"ClassTrainerTrainButton"
 	}
 
-	local KillTextures = {
-		"ClassTrainerFramePortrait",
-	}
-
 	for _, object in pairs(StripAllTextures) do
 		_G[object]:StripTextures()
 	end
 
-	for _, texture in pairs(KillTextures) do
-		_G[texture]:Kill()
-	end
+	local portrait = ClassTrainerFrame.Portrait or (ClassTrainerFrame.PortraitContainer and ClassTrainerFrame.PortraitContainer.portrait) or ClassTrainerFramePortrait
+	if portrait then portrait:Hide() end
 
 	for i = 1, #buttons do
 		_G[buttons[i]]:SkinButton(true)
@@ -37,7 +32,7 @@ local function LoadSkin()
 
 	T.SkinFilter(ClassTrainerFrame.FilterDropdown, true)
 
-	T.SkinCloseButton(ClassTrainerFrameCloseButton, ClassTrainerFrame)
+	T.SkinCloseButton(ClassTrainerFrame.CloseButton or ClassTrainerFrameCloseButton, ClassTrainerFrame)
 
 	T.SkinScrollBar(ClassTrainerFrame.ScrollBar)
 	ClassTrainerFrame.ScrollBar:SetPoint("TOPLEFT", ClassTrainerFrame.ScrollBox, "TOPRIGHT", 8, 2)

@@ -3,19 +3,23 @@ local T, C, L = unpack(BorealUI)
 ----------------------------------------------------------------------------------------
 --	Font replacement
 ----------------------------------------------------------------------------------------
-MapQuestInfoRewardsFrame.XPFrame.Name:SetFont(C.media.normal_font, 13, "")
+if not T.blizzardStyle then
+	MapQuestInfoRewardsFrame.XPFrame.Name:SetFont(C.media.normal_font, 13, "")
+end
 
 ----------------------------------------------------------------------------------------
 --	Change position
 ----------------------------------------------------------------------------------------
-hooksecurefunc(WorldMapFrame, "SynchronizeDisplayState", function()
-	if CharacterFrame:IsShown() or (PlayerSpellsFrame and PlayerSpellsFrame:IsShown()) or (ChannelFrame and ChannelFrame:IsShown()) or PVEFrame:IsShown() or (MacroFrame and MacroFrame:IsShown()) or (GarrisonLandingPage and GarrisonLandingPage:IsShown()) then return end
-	if not WorldMapFrame:IsMaximized() then
-		WorldMapFrame:ClearAllPoints()
-		WorldMapFrame:SetPoint(unpack(C.position.map))
-	end
-end)
-WorldMapFrame:SetClampedToScreen(true)
+if not T.blizzardStyle then
+	hooksecurefunc(WorldMapFrame, "SynchronizeDisplayState", function()
+		if CharacterFrame:IsShown() or (PlayerSpellsFrame and PlayerSpellsFrame:IsShown()) or (ChannelFrame and ChannelFrame:IsShown()) or PVEFrame:IsShown() or (MacroFrame and MacroFrame:IsShown()) or (GarrisonLandingPage and GarrisonLandingPage:IsShown()) then return end
+		if not WorldMapFrame:IsMaximized() then
+			WorldMapFrame:ClearAllPoints()
+			WorldMapFrame:SetPoint(unpack(C.position.map))
+		end
+	end)
+	WorldMapFrame:SetClampedToScreen(true)
+end
 
 ----------------------------------------------------------------------------------------
 --	Count of quests
@@ -23,7 +27,7 @@ WorldMapFrame:SetClampedToScreen(true)
 local maxQuest = 35
 local numQuest = CreateFrame("Frame", nil, QuestMapFrame)
 numQuest.text = numQuest:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-if C.skins.blizzard_frames then
+if not T.blizzardStyle and C.skins.blizzard_frames then
 	numQuest.text:SetPoint("TOP", QuestMapFrame, "TOP", 90, -20)
 	numQuest:SetFrameLevel(6)
 else

@@ -700,11 +700,11 @@ do
 	local minimize_mouseover = ns.CreateCheckBox(parent, "minimize_mouseover")
 	minimize_mouseover:SetPoint("TOPLEFT", color_picker, "BOTTOMLEFT", 0, 0)
 
-	local hide_banner = ns.CreateCheckBox(parent, "hide_banner")
-	hide_banner:SetPoint("TOPLEFT", minimize_mouseover, "BOTTOMLEFT", 0, 0)
-
 	local hide_talking_head = ns.CreateCheckBox(parent, "hide_talking_head")
-	hide_talking_head:SetPoint("TOPLEFT", hide_banner, "BOTTOMLEFT", 0, 0)
+	hide_talking_head:SetPoint("TOPLEFT", minimize_mouseover, "BOTTOMLEFT", 0, 0)
+
+	local hide_lua_errors = ns.CreateCheckBox(parent, "hide_lua_errors")
+	hide_lua_errors:SetPoint("TOPLEFT", hide_talking_head, "BOTTOMLEFT", 0, 0)
 
 	local InfoButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 	InfoButton:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -20, 5)
@@ -1441,10 +1441,12 @@ end
 do
 	local parent = BorealUIOptionsPanel.skins
 
+	local style = ns.CreateDropDown(parent, "style", true, nil, {"BorealUI", "ShestakUI", "Blizzard UI"})
+	UIDropDownMenu_SetWidth(style, 125)
+	style:SetPoint("TOPLEFT", parent.subText, "BOTTOMLEFT", -15, -8)
+
 	local blizzard_frames = ns.CreateCheckBox(parent, "blizzard_frames")
-	local shestakStyle = ns.CreateCheckBox(parent, "shestak_style")
-	shestakStyle:SetPoint("TOPLEFT", parent.subText, "BOTTOMLEFT", 0, 0)
-	blizzard_frames:SetPoint("TOPLEFT", shestakStyle, "BOTTOMLEFT", 0, 0)
+	blizzard_frames:SetPoint("TOPLEFT", style, "BOTTOMLEFT", 15, -4)
 
 	local bubbles = ns.CreateCheckBox(parent, "bubbles")
 	bubbles:SetPoint("TOPLEFT", blizzard_frames, "BOTTOMLEFT", 0, 0)
@@ -2516,6 +2518,11 @@ do
 
 	local quests = ns.CreateCheckBox(parent, "quests")
 	quests:SetPoint("TOPLEFT", only_name, "BOTTOMLEFT", 0, 0)
+	quests.Text:SetWidth(250)
+
+	local quest_border = ns.CreateCheckBox(parent, "quest_border")
+	quest_border:SetPoint("LEFT", quests.Text, "RIGHT", 20, 0)
+	quest_border.Text:SetWidth(250)
 
 	-- Panel 2
 	local parent = BorealUIOptionsPanel.nameplate2
@@ -2758,7 +2765,22 @@ do
 	filter:SetPoint("TOPLEFT", new_items, "BOTTOMLEFT", 0, 0)
 
 	local button_size = ns.CreateNumberSlider(parent, "button_size", nil, nil, 0, 50, 1, true, L_GUI_BAGS_BUTTON_SIZE)
-	button_size:SetPoint("TOPLEFT", filter, "BOTTOMLEFT", 0, -20)
+	local categories = ns.CreateCheckBox(parent, "categories")
+	categories:SetPoint("TOPLEFT", filter, "BOTTOMLEFT", 0, 0)
+	local categoryVisibility = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+	categoryVisibility:SetSize(220, 24)
+	categoryVisibility:SetPoint("TOPLEFT", categories, "BOTTOMLEFT", 0, -4)
+	categoryVisibility:SetText(L.bag_visible_categories)
+	tinsert(ns.buttons, categoryVisibility)
+	categoryVisibility:SetScript("OnShow", function(button)
+		local engine = BorealUI and BorealUI[1]
+		button:SetEnabled(engine and engine.OpenBagVisibilityMenu ~= nil or false)
+	end)
+	categoryVisibility:SetScript("OnClick", function(button)
+		local engine = BorealUI and BorealUI[1]
+		if engine and engine.OpenBagVisibilityMenu then engine.OpenBagVisibilityMenu(button) end
+	end)
+	button_size:SetPoint("TOPLEFT", categoryVisibility, "BOTTOMLEFT", 0, -20)
 
 	local button_space = ns.CreateNumberSlider(parent, "button_space", nil, nil, 0, 10, 1, true, L_GUI_BAGS_BUTTON_SPACE)
 	button_space:SetPoint("LEFT", button_size, "RIGHT", 120, 0)
@@ -2783,7 +2805,7 @@ do
 	local tracking_icon = ns.CreateCheckBox(parent, "tracking_icon", L_GUI_MINIMAP_ICON)
 	tracking_icon:SetPoint("TOPLEFT", on_top, "BOTTOMLEFT", 0, 0)
 
-	local garrison_icon = ns.CreateCheckBox(parent, "garrison_icon", WAR_WITHIN_LANDING_PAGE_TITLE)
+	local garrison_icon = ns.CreateCheckBox(parent, "garrison_icon")
 	garrison_icon:SetPoint("TOPLEFT", tracking_icon, "BOTTOMLEFT", 0, 0)
 
 	local size = ns.CreateNumberSlider(parent, "size", nil, nil, 0, 300, 1, true, L_GUI_MINIMAP_SIZE)
@@ -2831,6 +2853,10 @@ do
 
 	local auto_confirm_de = ns.CreateCheckBox(parent, "auto_confirm_de", L_GUI_LOOT_AUTODE)
 	auto_confirm_de:SetPoint("TOPLEFT", rolllootframe, "BOTTOMLEFT", 0, 0)
+
+	local hide_banner = ns.CreateCheckBox(parent, "hide_banner", L.general_hide_banner, L.general_hide_banner_desc)
+	hide_banner.group = "general" -- Keep existing saved values and profile overrides.
+	hide_banner:SetPoint("TOPLEFT", auto_confirm_de, "BOTTOMLEFT", 0, 0)
 end
 
 -- Filger
@@ -3028,14 +3054,22 @@ do
 	parent.tag = panel.tag
 	scroll:SetScrollChild(parent)
 
+	local autoRepair = ns.CreateCheckBox(parent, "auto_repair")
+	autoRepair:SetPoint("TOPLEFT", parent, "TOPLEFT")
+	autoRepair.needsReload = false
+
+	local autoSell = ns.CreateCheckBox(parent, "auto_sell_junk", L.automation_auto_sell_junk)
+	autoSell:SetPoint("TOPLEFT", autoRepair, "BOTTOMLEFT")
+	autoSell.needsReload = false
+
 	local release = ns.CreateCheckBox(parent, "release")
 	local _, class = UnitClass("player")
 	if class == "DRUID" then
 		local druid_flight_button = ns.CreateCheckBox(parent, "druid_flight_button")
-		druid_flight_button:SetPoint("TOPLEFT", parent, "TOPLEFT")
+		druid_flight_button:SetPoint("TOPLEFT", autoSell, "BOTTOMLEFT")
 		release:SetPoint("TOPLEFT", druid_flight_button, "BOTTOMLEFT")
 	else
-		release:SetPoint("TOPLEFT", parent, "TOPLEFT")
+		release:SetPoint("TOPLEFT", autoSell, "BOTTOMLEFT")
 	end
 
 	local screenshot = ns.CreateCheckBox(parent, "screenshot")
@@ -3618,15 +3652,15 @@ GameMenuFrame.BorealUI = button
 local function PositionGameMenuButton()
 	if not BorealUI then return end
 
+	local nativeWidth = 0
+	button:SetPoint("TOPLEFT", GameMenuFrame, "TOPLEFT", 28, -30)
 	for button in GameMenuFrame.buttonPool:EnumerateActive() do
-		GameMenuFrame.BorealUI:SetPoint("TOPLEFT", GameMenuFrame, "TOPLEFT", 28, -30)
-
 		local point, anchor, point2, x, y = button:GetPoint()
 		button:SetPoint(point, anchor, point2, x, y - 30)
 
-		-- Replace EditMode with our moving system
+		-- Keep Blizzard's own Edit Mode action in the Blizzard UI style.
 		local text = button:GetText()
-		if text and text == HUD_EDIT_MODE_MENU then
+		if not T.blizzardStyle and text == HUD_EDIT_MODE_MENU then
 			button:SetScript("OnClick", function()
 				PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
 				if IsModifierKeyDown() then
@@ -3638,9 +3672,13 @@ local function PositionGameMenuButton()
 			end)
 		end
 
-		local fstring = button:GetFontString()
-		fstring:SetFont(C.media.normal_font, 14)
+		if T.blizzardStyle then
+			nativeWidth = math.max(nativeWidth, button:GetWidth())
+		else
+			button:GetFontString():SetFont(C.media.normal_font, 14)
+		end
 	end
+	if nativeWidth > 0 then button:SetWidth(nativeWidth) end
 
 	GameMenuFrame:SetHeight(GameMenuFrame:GetHeight() + 14)
 end

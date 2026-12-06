@@ -1,4 +1,5 @@
 ﻿local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 
 -- Change damage font
 if C.combattext.damage_style then

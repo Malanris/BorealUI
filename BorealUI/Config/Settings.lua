@@ -41,6 +41,7 @@ C["general"] = {
 	["minimize_mouseover"] = false,				-- Quest minimize button on mouseover
 	["hide_banner"] = false,					-- Hide Boss Banner Loot Frame
 	["hide_talking_head"] = false,				-- Hide Talking Head Frame
+	["hide_lua_errors"] = false,				-- Hide Lua error popups and the error count warning
 }
 
 if T.screenHeight > 1400 and T.screenHeight < 1500 then
@@ -52,7 +53,7 @@ end
 --	Skins options
 ----------------------------------------------------------------------------------------
 C["skins"] = {
-	["shestak_style"] = false,
+	["style"] = "BorealUI",
 	["blizzard_frames"] = false,				-- Blizzard frames skin
 	["bubbles"] = true,							-- Skin Blizzard chat bubbles
 	["minimap_buttons"] = false,				-- Skin addons icons on minimap
@@ -401,7 +402,8 @@ C["nameplate"] = {
 	["target_glow"] = false,					-- Show glow texture for target
 	["only_name"] = false,						-- Show only name for friendly units
 	["click_through"] = false,					-- Allow click-through on friendly names
-	["quests"] = false,							-- Show quest icon
+	["quests"] = false,							-- Show quest icon and count
+	["quest_border"] = true,						-- Show yellow border for quest targets
 	["low_health"] = false,						-- Show red border when low health
 	["low_health_value"] = 0.2,					-- Value for low health (between 0.1 and 1)
 	["low_health_color"] = {0.8, 0, 0},			-- Color for low health border
@@ -458,6 +460,7 @@ C["combattext"] = {
 --	Bag options
 ----------------------------------------------------------------------------------------
 C["bag"] = {
+	["categories"] = true,
 	["enable"] = true,							-- Enable bags
 	["ilvl"] = false,							-- Show item level for weapons and armor
 	["new_items"] = false,						-- Show animation for new items
@@ -465,7 +468,7 @@ C["bag"] = {
 	["button_size"] = 27,						-- Buttons size
 	["button_space"] = 3,						-- Buttons space
 	["bank_columns"] = 21,						-- Horizontal number of columns in bank
-	["bag_columns"] = 10,						-- Horizontal number of columns in main bag
+	["bag_columns"] = 16,						-- Horizontal number of columns in main bag
 }
 
 ----------------------------------------------------------------------------------------
@@ -552,6 +555,8 @@ C["announcements"] = {
 --	Automation options
 ----------------------------------------------------------------------------------------
 C["automation"] = {
+	["auto_repair"] = true,
+	["auto_sell_junk"] = true,
 	["loot_roll_log"] = false,
 	["loot_roll_binding"] = "BOE",				-- Eligible item binding: BOE, BOP or BOE_BOP
 	["loot_roll_uncommon"] = "OFF",				-- Automatic group loot roll for unbound green items

@@ -63,20 +63,37 @@ ls:SetScript("OnEvent", function(_, event, addon)
 		if not BorealUIStats[realm][char] then BorealUIStats[realm][char] = {} end
 		conf = BorealUIStats[realm][char]
 
-		-- true/false defaults for autosell and autorepair
-		if conf.AutoSell == nil then conf.AutoSell = true end
-		if conf.AutoRepair == nil then conf.AutoRepair = true end
+		for option, oldKey in pairs({auto_repair = "AutoRepair", auto_sell_junk = "AutoSell"}) do
+			if conf[oldKey] ~= nil then
+				C.options.automation = C.options.automation or {}
+				if C.options.automation[option] == nil then
+					C.options.automation[option] = conf[oldKey]
+					C.automation[option] = conf[oldKey]
+				end
+				conf[oldKey] = nil
+			end
+		end
 		if conf.AutoGuildRepair == nil then conf.AutoGuildRepair = true end
 	end
 end)
+
+function T.SetMerchantAutomation(option, enabled)
+	C.options.automation = C.options.automation or {}
+	C.options.automation[option] = enabled
+	C.automation[option] = enabled
+	local panel = BorealUIOptionsPanel and BorealUIOptionsPanel.automation
+	local child = panel and panel.ScrollFrame and panel.ScrollFrame:GetScrollChild()
+	if child and child[option] then child[option]:SetChecked(enabled) end
+end
 
 -- Config missing?
 if not modules then return end
 
 local mapRects, tempVec2D = {}, CreateVector2D(0, 0)
 local function GetPlayerMapPos(mapID)
-	tempVec2D.x, tempVec2D.y = UnitPosition("player")
-	if not tempVec2D.x then return end
+	local x, y = UnitPosition("player")
+	if not canaccessvalue(x) or not canaccessvalue(y) or not x or not y then return end
+	tempVec2D.x, tempVec2D.y = x, y
 
 	local mapRect = mapRects[mapID]
 	if not mapRect then
@@ -191,16 +208,19 @@ local function Inject(name, stat)
 	tinsert(layout, stat)
 end
 
--- Inject dummy frames for disabled modules
-for name, conf in pairs(modules) do
-	if not conf.enabled then Inject(name) end
+-- Other styles use hidden anchors to keep their datatext rows aligned.
+if not T.blizzardStyle then
+	for name, conf in pairs(modules) do
+		if not conf.enabled then Inject(name) end
+	end
 end
 
 if modules.MovementSpeed.enabled then
+	local baseSpeed = BASE_MOVEMENT_SPEED or 7
 	local speedFormat = {
 		breakpointData = {{
 			breakpoint = 0,
-			significandDivisor = (BASE_MOVEMENT_SPEED or 7) / 100,
+			significandDivisor = baseSpeed / 100,
 			fractionDivisor = 1,
 			abbreviation = "%",
 			abbreviationIsGlobal = false,
@@ -219,6 +239,9 @@ if modules.MovementSpeed.enabled then
 							speed = flightSpeed
 						end
 					end
+				end
+				if canaccessvalue(speed) then
+					return format("%d%%", floor(speed / baseSpeed * 100 + 0.5))
 				end
 				return AbbreviateNumbers(speed, speedFormat)
 			end,
@@ -1057,6 +1080,77 @@ end
 ----------------------------------------------------------------------------------------
 --	Durability
 ----------------------------------------------------------------------------------------
+local function CanAutoSell()
+	return C.automation.auto_sell_junk and not (IsAltKeyDown() or IsShiftKeyDown())
+end
+
+local function SellJunk()
+	if not CanAutoSell() then return end
+	if T.SellCategorizedJunk and T.SellCategorizedJunk(CanAutoSell) then return end
+
+	local numItems = 0
+	local exceptions = BorealUIStats.JunkIgnore or {}
+	for bag = 0, NUM_BAG_SLOTS do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local link = C_Container.GetContainerItemLink(bag, slot)
+			if canaccessvalue(link) and link then
+				local itemID, ignored = strmatch(link, "|Hitem:(%d-):"), false
+				for _, exception in pairs(exceptions) do
+					if exception == itemID then ignored = true break end
+				end
+				local _, _, quality, _, _, _, _, _, _, _, price = C_Item.GetItemInfo(link)
+				if canaccessvalue(price) and price and price > 0 and canaccessvalue(quality)
+					and ((quality == 0 and not ignored) or (quality ~= 0 and ignored)) then
+					numItems = numItems + 1
+					if numItems < 12 then
+						C_Container.UseContainerItem(bag, slot)
+					else
+						C_Timer.After(numItems / 8, function()
+							local currentLink = C_Container.GetContainerItemLink(bag, slot)
+							if CanAutoSell() and MerchantFrame:IsShown() and MerchantFrame.selectedTab == 1
+								and not InCombatLockdown() and not CursorHasItem()
+								and canaccessvalue(currentLink) and currentLink == link then
+								C_Container.UseContainerItem(bag, slot)
+							end
+						end)
+					end
+				end
+			end
+		end
+	end
+end
+
+ls:RegisterEvent("MERCHANT_SHOW")
+ls:HookScript("OnEvent", function(_, event)
+	if event ~= "MERCHANT_SHOW" or IsAltKeyDown() or IsShiftKeyDown() then return end
+	if C.automation.auto_repair and CanMerchantRepair() then
+		local cost, total = GetRepairAllCost(), 0
+		if cost > 0 then
+			if conf.AutoGuildRepair and CanGuildBankRepair() then RepairAllItems(1) total = cost end
+			if GetRepairAllCost() > 0 then
+				if not durability.ignore_inventory and GetRepairAllCost() <= GetMoney() then
+					total = GetRepairAllCost(); RepairAllItems()
+				else
+					for id = 1, 18 do
+						local data = C_TooltipInfo.GetInventoryItem(P, id)
+						if data then
+							local cost = data.repairCost
+							if cost and cost ~= 0 and cost <= GetMoney() then
+								if not InRepairMode() then ShowRepairCursor() end
+								PickupInventoryItem(id)
+								total = total + cost
+							end
+						end
+					end
+				end
+				HideRepairCursor()
+			end
+			if total > 0 then print(format("|cff66C6FF%s |cffFFFFFF%s", REPAIR_COST, formatgold(1, total))) end
+		end
+	end
+	SellJunk()
+end)
+
 if durability.enabled then
 	local function updateDurability(self)
 		local dmin = 100
@@ -1070,38 +1164,12 @@ if durability.enabled then
 	Inject("Durability", {
 		OnLoad = function(self)
 			-- if durability.man then DurabilityFrame.Show = DurabilityFrame.Hide end -- NOTE: This cause taint when open edit mode
-			RegEvents(self, "UPDATE_INVENTORY_DURABILITY MERCHANT_SHOW PLAYER_LOGIN")
+			RegEvents(self, "UPDATE_INVENTORY_DURABILITY PLAYER_LOGIN")
 		end,
 		OnEvent = function(self, event)
 			if event == "UPDATE_INVENTORY_DURABILITY" or event == "PLAYER_LOGIN" then
 				-- Use delay to solve 100% value
 				C_Timer.After(0.5, function() updateDurability(self) end)
-			elseif event == "MERCHANT_SHOW" and not (IsAltKeyDown() or IsShiftKeyDown()) then
-				if conf.AutoRepair and CanMerchantRepair() then
-					local cost, total = GetRepairAllCost(), 0
-					if cost > 0 then
-						if conf.AutoGuildRepair and CanGuildBankRepair() then RepairAllItems(1) total = cost end
-						if GetRepairAllCost() > 0 then
-							if not durability.ignore_inventory and GetRepairAllCost() <= GetMoney() then
-								total = GetRepairAllCost(); RepairAllItems()
-							else
-								for id = 1, 18 do
-									local data = C_TooltipInfo.GetInventoryItem(P, id)
-									if data then
-										local cost = data.repairCost
-										if cost and cost ~= 0 and cost <= GetMoney() then
-											if not InRepairMode() then ShowRepairCursor() end
-											PickupInventoryItem(id)
-											total = total + cost
-										end
-									end
-								end
-							end
-							HideRepairCursor()
-						end
-						if total > 0 then print(format("|cff66C6FF%s |cffFFFFFF%s", REPAIR_COST, formatgold(1, total))) end
-					end
-				end
 			end
 		end,
 		OnEnter = function(self)
@@ -1142,13 +1210,13 @@ if durability.enabled then
 				GameTooltip:AddDoubleLine(REPAIR_COST, formatgold(1, totalcost), ttsubh.r, ttsubh.g, ttsubh.b, 1, 1, 1)
 			end
 			GameTooltip:AddLine(" ")
-			GameTooltip:AddDoubleLine(" ", L_STATS_AUTO_REPAIR..": "..(conf.AutoRepair and "|cff55ff55"..L_STATS_ON or "|cffff5555"..strupper(OFF)), 1, 1, 1, ttsubh.r, ttsubh.g, ttsubh.b)
+			GameTooltip:AddDoubleLine(" ", L_STATS_AUTO_REPAIR..": "..(C.automation.auto_repair and "|cff55ff55"..L_STATS_ON or "|cffff5555"..strupper(OFF)), 1, 1, 1, ttsubh.r, ttsubh.g, ttsubh.b)
 			GameTooltip:AddDoubleLine(" ", L_STATS_GUILD_REPAIR..": "..(conf.AutoGuildRepair and "|cff55ff55"..L_STATS_ON or "|cffff5555"..strupper(OFF)), 1, 1, 1, ttsubh.r, ttsubh.g, ttsubh.b)
 			GameTooltip:Show()
 		end,
 		OnClick = function(self, button)
 			if button == "RightButton" then
-				conf.AutoRepair = not conf.AutoRepair
+				T.SetMerchantAutomation("auto_repair", not C.automation.auto_repair)
 				self:GetScript("OnEnter")(self)
 			elseif button == "MiddleButton" then
 				conf.AutoGuildRepair = not conf.AutoGuildRepair
@@ -1635,15 +1703,11 @@ if location.enabled then
 				if instanceType == "raid" or instanceType == "party" then
 					LP_Coords.text:SetAlpha(0)
 					self:ClearAllPoints()
-					if C.minimap.enable and C.minimap.on_top then
-						self:SetPoint("BOTTOMRIGHT", MinimapAnchor, "TOPRIGHT", 4, 5)
-					else
-						self:SetPoint("RIGHT", UIParent, "BOTTOMRIGHT", -17, 11)
-					end
+					self:SetPoint("RIGHT", UIParent, "BOTTOMRIGHT", T.blizzardStyle and -16 or -17, T.blizzardStyle and 8 or 11)
 				else
 					LP_Coords.text:SetAlpha(1)
 					self:ClearAllPoints()
-					self:SetPoint("RIGHT", LP_Coords, "LEFT", -3, 0)
+					self:SetPoint("RIGHT", LP_Coords, "LEFT", T.blizzardStyle and location.x_off or -3, 0)
 				end
 			end
 		end,
@@ -1782,43 +1846,13 @@ if gold.enabled then
 		end
 	end
 	Inject("Gold", {
+		text = C.bag.enable and C.bag.categories and (T.borealStyle or T.blizzardStyle) and {font = T.borealTextFont or font.font, size = 13} or nil,
 		OnLoad = function(self)
 			self.started = GetMoney()
-			RegEvents(self, "PLAYER_LOGIN PLAYER_MONEY MERCHANT_SHOW")
-			if not BorealUIStats.JunkIgnore then BorealUIStats.JunkIgnore = {} end
+			RegEvents(self, "PLAYER_LOGIN PLAYER_MONEY")
 		end,
 		OnEvent = function(self, event)
 			conf.Gold = GetMoney()
-			if event == "MERCHANT_SHOW" then
-				if conf.AutoSell and not (IsAltKeyDown() or IsShiftKeyDown()) then
-					-- local profit = 0
-					local numItem = 0
-					for bag = 0, NUM_BAG_SLOTS do for slot = 0, C_Container.GetContainerNumSlots(bag) do
-						local link = C_Container.GetContainerItemLink(bag, slot)
-						if link then
-							local itemstring, ignore = strmatch(link, "|Hitem:(%d-):"), false
-							for _, exception in pairs(BorealUIStats.JunkIgnore) do
-								if exception == itemstring then ignore = true break end
-							end
-							local _, _, itemRarity, _, _, _, _, _, _, _, itemSellPrice = C_Item.GetItemInfo(link)
-							-- local _, itemCount = GetContainerItemInfo(bag, slot)
-							if itemSellPrice and itemSellPrice > 0 and ((itemRarity == 0 and not ignore) or (ignore and itemRarity ~= 0)) then
-								-- profit = profit + (itemSellPrice * itemCount)
-								numItem = numItem + 1
-								if numItem < 12 then
-									C_Container.UseContainerItem(bag, slot)
-								else
-									C_Timer.After(numItem/8, function()
-										C_Container.UseContainerItem(bag, slot)
-									end)
-								end
-							end
-						end
-					end end
-					-- if profit > 0 then print(format("|cff66C6FF%s: |cffFFFFFF%s", L_STATS_JUNK_PROFIT, formatgold(1, profit))) end
-				end
-				return
-			end
 			self.text:SetText(formatgold(gold.style, conf.Gold))
 		end,
 		OnEnter = function(self)
@@ -1957,14 +1991,14 @@ if gold.enabled then
 			end
 
 			GameTooltip:AddLine(" ")
-			GameTooltip:AddDoubleLine(" ", L_STATS_AUTO_SELL..": "..(conf.AutoSell and "|cff55ff55"..L_STATS_ON or "|cffff5555"..strupper(OFF)), 1, 1, 1, ttsubh.r, ttsubh.g, ttsubh.b)
+			GameTooltip:AddDoubleLine(" ", L_STATS_AUTO_SELL..": "..(C.automation.auto_sell_junk and "|cff55ff55"..L_STATS_ON or "|cffff5555"..strupper(OFF)), 1, 1, 1, ttsubh.r, ttsubh.g, ttsubh.b)
 			GameTooltip:Show()
 		end,
 		OnClick = function(self, button)
 			if button == "LeftButton" then
 				if InCombatLockdown() then print("|cffffff00"..ERR_NOT_IN_COMBAT.."|r") else ToggleCharacter("TokenFrame") end
 			elseif button == "RightButton" then
-				conf.AutoSell = not conf.AutoSell
+				T.SetMerchantAutomation("auto_sell_junk", not C.automation.auto_sell_junk)
 				self:GetScript("OnEnter")(self)
 			end
 		end
@@ -2162,6 +2196,37 @@ end
 ----------------------------------------------------------------------------------------
 --	Bags
 ----------------------------------------------------------------------------------------
+function T.GetBagSlotCounts(freeLabels)
+	local total, free, reagentTotal, reagentFree = 0, 0, 0, 0
+	for bag = 0, Enum.BagIndex.ReagentBag do
+		local capacity = C_Container.GetContainerNumSlots(bag)
+		local available = C_Container.GetContainerNumFreeSlots(bag)
+		if not canaccessvalue(capacity) or not capacity then capacity = 0 end
+		if not canaccessvalue(available) or not available then available = 0 end
+		if bag == Enum.BagIndex.ReagentBag then
+			reagentTotal, reagentFree = capacity, available
+		else
+			total, free = total + capacity, free + available
+		end
+		local label = freeLabels and freeLabels[bag]
+		if label then label:SetText(capacity > 0 and available or "") end
+	end
+	return total, free, reagentTotal, reagentFree
+end
+
+if modules.BagStatus.enabled then
+	local bagStatusFormat = T.client == "ruRU" and "Сумки %d/%d - Своб. %d   Реагенты %d/%d - Своб. %d"
+		or "Bags %d/%d - Free %d   Reagents %d/%d - Free %d"
+	Inject("BagStatus", {
+		OnLoad = function(self) RegEvents(self, "PLAYER_LOGIN PLAYER_ENTERING_WORLD BAG_UPDATE_DELAYED") end,
+		OnEvent = function(self)
+			local total, free, reagentTotal, reagentFree = T.GetBagSlotCounts()
+			self.text:SetText(format(bagStatusFormat, total - free, total, free, reagentTotal - reagentFree, reagentTotal, reagentFree))
+		end,
+		OnClick = function() ToggleAllBags() end,
+	})
+end
+
 if bags.enabled then
 	Inject("Bags", {
 		OnLoad = function(self) RegEvents(self, "PLAYER_LOGIN BAG_UPDATE") end,

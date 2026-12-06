@@ -41,22 +41,29 @@ local function LoadSkin()
 		RankBar.ExpansionDropdownButton.Texture:Hide()
 	end
 
-	local LinkButton = frame.CraftingPage.LinkButton
-	LinkButton:GetNormalTexture():SetTexCoord(0.25, 0.7, 0.37, 0.75)
-	LinkButton:GetPushedTexture():SetTexCoord(0.25, 0.7, 0.45, 0.8)
-	LinkButton:GetHighlightTexture():Kill()
-	LinkButton:CreateBackdrop("Overlay")
-	LinkButton:SetSize(17, 14)
-	LinkButton:SetPoint("LEFT", ProfessionsFrame.CraftingPage.RankBar, "RIGHT", 1, -3)
+	local linkButton = frame.CraftingPage.LinkButton
+	if linkButton.Icon then
+		-- The dropdown owns its icon and background in 12.1.7.
+		linkButton:CreateBackdrop("Overlay")
+		linkButton.backdrop:SetPoint("TOPLEFT", 2, -2)
+		linkButton.backdrop:SetPoint("BOTTOMRIGHT", -2, 2)
+	else
+		local normal, pushed = linkButton:GetNormalTexture(), linkButton:GetPushedTexture()
+		if normal then normal:SetTexCoord(0.25, 0.7, 0.37, 0.75) end
+		if pushed then pushed:SetTexCoord(0.25, 0.7, 0.45, 0.8) end
+		local highlight = linkButton:GetHighlightTexture()
+		if highlight then highlight:Kill() end
+		linkButton:CreateBackdrop("Overlay")
+		linkButton:SetSize(17, 14)
+		linkButton:SetPoint("LEFT", RankBar, "RIGHT", 1, -3)
+	end
 
 	for _, name in pairs({"Prof0ToolSlot", "Prof0Gear0Slot", "Prof0Gear1Slot", "Prof1ToolSlot", "Prof1Gear0Slot", "Prof1Gear1Slot", "CookingToolSlot", "CookingGear0Slot", "FishingToolSlot", "FishingGear0Slot", "FishingGear1Slot"}) do
 		local button = frame.CraftingPage[name]
 		if button then
-			button:StripTextures()
+			-- Blizzard owns the equipped icon and the empty-slot artwork.
 			button.icon:SkinIcon()
 			T.SkinIconBorder(button.IconBorder, button.icon:GetParent().backdrop)
-			button:SetNormalTexture(0)
-			button:SetPushedTexture(0)
 		end
 	end
 

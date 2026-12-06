@@ -433,7 +433,6 @@ end)
 ----------------------------------------------------------------------------------------
 --	Character Info Sheet
 ----------------------------------------------------------------------------------------
-MIN_PLAYER_LEVEL_FOR_ITEM_LEVEL_DISPLAY = 1
 hooksecurefunc("PaperDollFrame_SetItemLevel", function(self, unit)
 	if unit ~= "player" then return end
 

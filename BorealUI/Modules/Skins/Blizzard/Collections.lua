@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 
 ----------------------------------------------------------------------------------------
 --	Collections skin
@@ -17,14 +18,162 @@ LoadTootlipSkin:SetScript("OnEvent", function(self, _, addon)
 end)
 
 if C.skins.blizzard_frames ~= true then return end
+local function SkinCollectionTab(tab, top)
+	if not tab then return end
+	T.SkinTab(tab, top)
+	local y = tab.deselectedTextY or 2
+	tab.selectedTextY = tab.isTopTab and y - 1 or y
+	tab.selectedTextX = tab.deselectedTextX or 0
+end
+
+local function InstallWardrobeInstanceFilter(sets)
+	local list = sets.ListContainer
+	local ru = T.client == "ruRU"
+	local sourceMatches, cachedInstance = {}, nil
+	local events = CreateFrame("Frame")
+
+	local function GetInstance()
+		local name, instanceType, _, _, _, _, _, mapID = GetInstanceInfo()
+		if not canaccessvalue(name) or not canaccessvalue(instanceType) or not canaccessvalue(mapID)
+			or not name or name == "" or (instanceType ~= "party" and instanceType ~= "raid") then return end
+		local names = {name}
+		if mapID and C_EncounterJournal.GetInstanceForGameMap and EJ_GetInstanceInfo then
+			local journalID = C_EncounterJournal.GetInstanceForGameMap(mapID)
+			if canaccessvalue(journalID) and journalID then
+				local journalName = EJ_GetInstanceInfo(journalID)
+				if canaccessvalue(journalName) and journalName and journalName ~= name then tinsert(names, journalName) end
+			end
+		end
+		if mapID == 550 then -- The Eye / Tempest Keep
+			tinsert(names, ru and "Крепость Бурь" or "Tempest Keep")
+		end
+		return names, mapID or name
+	end
+
+	local function MatchesName(text, names, allowSubstring)
+		if not canaccessvalue(text) or not text then return false end
+		for _, name in ipairs(names) do
+			if strcmputf8i(text, name) == 0 or (allowSubstring and text:find(name, 1, true)) then return true end
+		end
+		return false
+	end
+
+	local function MatchesSet(set, names, CheckBudget)
+		CheckBudget()
+		if MatchesName(set.label, names, true) or MatchesName(set.name, names, true) then return true end
+		for _, sourceID in ipairs(C_TransmogSets.GetAllSourceIDs(set.setID) or {}) do
+			CheckBudget()
+			if sourceMatches[sourceID] == nil then
+				local matches = false
+				for _, drop in ipairs(C_TransmogCollection.GetAppearanceSourceDrops(sourceID) or {}) do
+					CheckBudget()
+					if MatchesName(drop.instance, names) then
+						matches = true
+						break
+					end
+				end
+				sourceMatches[sourceID] = matches
+			end
+			if sourceMatches[sourceID] then return true end
+		end
+		return false
+	end
+
+	local function FindVariant(set, names, CheckBudget)
+		if MatchesSet(set, names, CheckBudget) then return set.setID end
+		CheckBudget()
+		for _, variant in ipairs(C_TransmogSets.GetVariantSets(set.setID) or {}) do
+			if MatchesSet(variant, names, CheckBudget) then return variant.setID end
+		end
+	end
+
+	hooksecurefunc(list, "UpdateDataProvider", function()
+		events:SetScript("OnUpdate", nil)
+		if BorealUISettingsPerChar.WardrobeCurrentInstance == false then return end
+		local names, instance = GetInstance()
+		if not names then return end
+		if instance ~= cachedInstance then
+			cachedInstance = instance
+			wipe(sourceMatches)
+		end
+		local results, variants = {}, {}
+		local originalProvider = list.ScrollBox:GetDataProvider()
+		local deadline, checks
+		local function CheckBudget()
+			checks = checks + 1
+			if checks >= 80 or debugprofilestop() >= deadline then
+				coroutine.yield()
+			end
+		end
+		local scan = coroutine.create(function()
+			for _, set in originalProvider:Enumerate() do
+				local variantID = FindVariant(set, names, CheckBudget)
+				if variantID then
+					tinsert(results, set)
+					variants[set.setID] = variantID
+				end
+			end
+		end)
+		local function ContinueScan()
+			if list.ScrollBox:GetDataProvider() ~= originalProvider then
+				events:SetScript("OnUpdate", nil)
+				return
+			end
+			deadline, checks = debugprofilestop() + 2, 0
+			local success, message = coroutine.resume(scan)
+			if not success then
+				events:SetScript("OnUpdate", nil)
+				error(message)
+			end
+			if coroutine.status(scan) ~= "dead" then return end
+
+			events:SetScript("OnUpdate", nil)
+			local dataProvider = CreateDataProvider(results)
+			list.ScrollBox:SetDataProvider(dataProvider, ScrollBoxConstants.RetainScrollPosition)
+			if not sets:IsVisible() or list.ScrollBox:GetDataProvider() ~= dataProvider then return end
+			local selectedID = sets:GetSelectedSetID()
+			local baseID = selectedID and C_TransmogSets.GetBaseSetID(selectedID)
+			if baseID and variants[baseID] then
+				list:UpdateListSelection()
+			elseif results[1] then
+				sets:SelectSet(variants[results[1].setID])
+			else
+				sets:DisplaySet(nil)
+			end
+		end
+		events:SetScript("OnUpdate", ContinueScan)
+	end)
+
+	Menu.ModifyMenu("MENU_WARDROBE_BASE_SETS_FILTER", function(_, menu)
+		menu:CreateDivider()
+		menu:CreateCheckbox(ru and "Только наборы текущего подземелья или рейда" or "Only sets from the current dungeon or raid", function()
+			return BorealUISettingsPerChar.WardrobeCurrentInstance ~= false
+		end, function()
+			local settings = BorealUISettingsPerChar
+			settings.WardrobeCurrentInstance = settings.WardrobeCurrentInstance == false
+			sets:Refresh()
+		end)
+	end)
+
+	events:RegisterEvent("PLAYER_ENTERING_WORLD")
+	events:SetScript("OnEvent", function()
+		if sets:IsVisible() then sets:Refresh() end
+	end)
+end
+
+local skinLoaded
 local function LoadSkin()
+	if skinLoaded then return end
+
 	CollectionsJournal:StripTextures()
 	CollectionsJournal:SetTemplate("Transparent")
 	CollectionsJournalPortrait:SetAlpha(0)
 
 	for i = 1, 6 do
-		T.SkinTab(_G["CollectionsJournalTab"..i])
+		SkinCollectionTab(_G["CollectionsJournalTab"..i])
 	end
+
+	PanelTemplates_UpdateTabs(CollectionsJournal)
 
 	local buttons = {
 		MountJournalMountButton,
@@ -50,7 +199,7 @@ local function LoadSkin()
 	end
 
 	for i = 1, 3 do
-		T.SkinTab(_G["PetJournalParentTab"..i])
+		SkinCollectionTab(_G["PetJournalParentTab"..i])
 	end
 
 	T.SkinCloseButton(CollectionsJournalCloseButton)
@@ -404,10 +553,13 @@ local function LoadSkin()
 	T.SkinEditBox(ToyBox.searchBox, nil, 18)
 	T.SkinNextPrevButton(ToyBox.PagingFrame.PrevPageButton)
 	T.SkinNextPrevButton(ToyBox.PagingFrame.NextPageButton)
-	ToyBox.progressBar:StripTextures()
-	ToyBox.progressBar:CreateBackdrop("Overlay")
-	ToyBox.progressBar:SetStatusBarTexture(C.media.texture)
-	ToyBox.progressBar:SetFrameLevel(ToyBox.progressBar:GetFrameLevel() + 2)
+	local progress = ToyBox.ProgressTracker or ToyBox.progressBar
+	if progress and progress:IsObjectType("StatusBar") then
+		progress:StripTextures()
+		progress:CreateBackdrop("Overlay")
+		progress:SetStatusBarTexture(C.media.texture)
+		progress:SetFrameLevel(progress:GetFrameLevel() + 2)
+	end
 
 	ToyBox.FilterDropdown:SetPoint("TOPLEFT", ToyBox.searchBox, "TOPRIGHT", 5, 2)
 
@@ -531,8 +683,10 @@ local function LoadSkin()
 
 
 	for i = 1, 2 do
-		T.SkinTab(_G["WardrobeCollectionFrameTab"..i], true)
+		SkinCollectionTab(_G["WardrobeCollectionFrameTab"..i], true)
 	end
+
+	PanelTemplates_UpdateTabs(WardrobeCollectionFrame)
 
 	hooksecurefunc(WardrobeCollectionFrame.SetsCollectionFrame.ListContainer.ScrollBox, "Update", function(frame)
 		for _, button in next, {frame.ScrollTarget:GetChildren()} do
@@ -684,6 +838,9 @@ local function LoadSkin()
 		local frame = HelpBox[i]
 		T.SkinHelpBox(frame)
 	end
+
+	InstallWardrobeInstanceFilter(WardrobeCollectionFrame.SetsCollectionFrame)
+	skinLoaded = true
 end
 
 T.SkinFuncs["Blizzard_Collections"] = LoadSkin

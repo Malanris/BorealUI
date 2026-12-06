@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.actionbar.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------
@@ -56,7 +57,7 @@ local Page = {
 	["DRUID"] = "[bonusbar:1,nostealth] 7; [bonusbar:1,stealth] 8; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10;",
 	["EVOKER"] = "[bonusbar:1] 7;",
 	["ROGUE"] = "[bonusbar:1] 7;",
-	["DEFAULT"] = "[possessbar] 16; [shapeshift] 17; [overridebar] 18; [vehicleui] 16; [bar:2] 2; [bar:3] 3; [bar:4] 4; [bar:5] 5; [bar:6] 6; [bonusbar:5] 11;",
+	["DEFAULT"] = "[vehicleui] vehicle; [overridebar] override; [shapeshift] temporary; [possessbar] possess; [bonusbar:5] bonus; [bar:2] 2; [bar:3] 3; [bar:4] 4; [bar:5] 5; [bar:6] 6;",
 }
 
 local function GetBar()
@@ -117,8 +118,25 @@ bar:SetScript("OnEvent", function(self, event)
 		]])
 
 		self:SetAttribute("_onstate-page", [[
-			for i, button in ipairs(buttons) do
-				button:SetAttribute("actionpage", tonumber(newstate))
+			local page = tonumber(newstate)
+			if not page then
+				-- Quest forms and vehicles use the active page supplied by the client.
+				if HasVehicleActionBar() then
+					page = GetVehicleBarIndex()
+				elseif HasOverrideActionBar() then
+					page = GetOverrideBarIndex()
+				elseif HasTempShapeshiftActionBar() then
+					page = GetTempShapeshiftBarIndex()
+				elseif HasBonusActionBar() then
+					page = GetBonusBarIndex()
+				elseif newstate == "possess" then
+					page = GetVehicleBarIndex()
+				else
+					page = GetActionBarPage()
+				end
+			end
+			for _, button in ipairs(buttons) do
+				button:SetAttribute("actionpage", page)
 			end
 		]])
 

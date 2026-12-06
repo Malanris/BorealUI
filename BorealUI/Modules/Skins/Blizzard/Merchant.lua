@@ -26,25 +26,26 @@ local function LoadSkin()
 	-- Icons/merchant slots
 	for i = 1, BUYBACK_ITEMS_PER_PAGE do
 		local b = _G["MerchantItem"..i.."ItemButton"]
-		local t = _G["MerchantItem"..i.."ItemButtonIconTexture"]
+		local t = b.Icon or _G["MerchantItem"..i.."ItemButtonIconTexture"]
 		local item_bar = _G["MerchantItem"..i]
 		local c = _G["MerchantItem"..i.."AltCurrencyFrameItem1"]
 
 		item_bar:StripTextures(true)
 		item_bar:CreateBackdrop("Overlay")
 
-		b:StripTextures()
 		b:StyleButton()
 		b:SetTemplate("Default")
+		b:SetBackdropColor(0, 0, 0, 0)
 		b:SetPoint("TOPLEFT", item_bar, "TOPLEFT", 4, -4)
 
 		b.IconBorder:SetAlpha(0)
 		b.IconOverlay:SetAlpha(0)	-- Housing decor
 
+		t:SetDrawLayer("ARTWORK")
 		t:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 		t:ClearAllPoints()
-		t:SetPoint("TOPLEFT", 2, -2)
-		t:SetPoint("BOTTOMRIGHT", -2, 2)
+		t:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
+		t:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
 
 		hooksecurefunc(_G["MerchantItem"..i.."AltCurrencyFrame"], "SetPoint", function(self, _, _, _, x)
 			if x == -14 then
@@ -74,9 +75,10 @@ local function LoadSkin()
 	MerchantBuyBackItem.backdrop:SetPoint("BOTTOMRIGHT", 2, -5)
 	MerchantBuyBackItemItemButton:SetPoint("TOPLEFT", MerchantBuyBackItem, "TOPLEFT", 4, 0)
 
-	MerchantBuyBackItemItemButton:StripTextures()
 	MerchantBuyBackItemItemButton:StyleButton()
 	MerchantBuyBackItemItemButton:SetTemplate("Default")
+	MerchantBuyBackItemItemButton:SetBackdropColor(0, 0, 0, 0)
+	MerchantBuyBackItemItemButtonIconTexture:SetDrawLayer("ARTWORK")
 	MerchantBuyBackItemItemButtonIconTexture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 	MerchantBuyBackItemItemButtonIconTexture:ClearAllPoints()
 	MerchantBuyBackItemItemButtonIconTexture:SetPoint("TOPLEFT", 2, -2)

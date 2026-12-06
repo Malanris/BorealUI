@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.unitframe.enable ~= true and C.nameplate.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------
@@ -631,23 +632,6 @@ T.PostCastStart = function(Castbar, unit, _, notInterruptible)
 		end
 	end
 
-	if Castbar.Time and Castbar.Text then
-		local timeWidth = Castbar.Time:GetStringWidth()
-		if not canaccessvalue(timeWidth) then return end
-		local textWidth = Castbar:GetWidth() - timeWidth - 5
-
-		if timeWidth == 0 then
-			C_Timer.After(0.05, function()
-				if not canaccessvalue(Castbar.Time:GetStringWidth()) then return end
-				textWidth = Castbar:GetWidth() - Castbar.Time:GetStringWidth() - 5
-				if textWidth > 0 then
-					Castbar.Text:SetWidth(textWidth)
-				end
-			end)
-		else
-			Castbar.Text:SetWidth(textWidth)
-		end
-	end
 end
 
 T.CustomCastTimeText = function(self, durationObject)

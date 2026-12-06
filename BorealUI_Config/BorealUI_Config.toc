@@ -1,10 +1,10 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: BorealUI Config
 ## Notes: In-game configuration for BorealUI
 ## Author: BorealUI Team
 ## X-Upstream-Authors: Shestak, Wetxius
 ## X-Upstream: https://github.com/Wetxius/ShestakUI
-## Version: 12.1.5-r3
+## Version: 12.1.7-r6
 ## SavedVariables: BorealUIOptionsGlobal, BorealUIOptions
 ## SavedVariablesPerCharacter: BorealUIOptionsPerChar
 ## IconTexture: Interface\AddOns\BorealUI\Media\Textures\Logo.tga

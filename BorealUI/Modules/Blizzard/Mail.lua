@@ -132,7 +132,7 @@ button2:SetScript("OnEnter", function()
 end)
 button2:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-if C.skins.blizzard_frames == true then
+if not T.blizzardStyle and C.skins.blizzard_frames == true then
 	OpenAllButton:SkinButton()
 	OpenAllButton2:SkinButton()
 end

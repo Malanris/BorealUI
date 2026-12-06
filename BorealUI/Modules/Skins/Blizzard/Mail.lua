@@ -39,8 +39,8 @@ local function LoadSkin()
 	end
 
 	T.SkinCloseButton(MailFrameCloseButton, MailFrame.backdrop)
-	T.SkinNextPrevButton(InboxPrevPageButton)
-	T.SkinNextPrevButton(InboxNextPageButton)
+	T.SkinNextPrevButton(InboxFrame.PrevPageButton or InboxPrevPageButton, true)
+	T.SkinNextPrevButton(InboxFrame.NextPageButton or InboxNextPageButton)
 
 	T.SkinTab(MailFrameTab1)
 	T.SkinTab(MailFrameTab2)

@@ -5,6 +5,10 @@ if C.skins.blizzard_frames ~= true then return end
 --	Gossip skin
 ----------------------------------------------------------------------------------------
 local function LoadSkin()
+	local panel = GossipFrame.GreetingPanel
+	local goodbye = panel.GoodbyeButton
+	local scrollBox = panel.ScrollBox
+	local friendship = GossipFrame.FriendshipStatusBar
 	local StripAllTextures = {
 		GossipFrame,
 		GossipFrame.GreetingPanel
@@ -23,15 +27,10 @@ local function LoadSkin()
 		_G[texture]:Kill()
 	end
 
-	local buttons = {
-		GossipFrame.GreetingPanel.GoodbyeButton
-	}
-
-	for i = 1, #buttons do
-		buttons[i]:SkinButton(true)
-	end
+	goodbye:SkinButton(true)
 
 	local function ReplaceGossipFormat(button, textFormat, text)
+		if not canaccessvalue(textFormat) or type(textFormat) ~= "string" or not canaccessvalue(text) then return end
 		local newFormat, count = gsub(textFormat, "000000", "ffffff")
 		if count > 0 then
 			button:SetFormattedText(newFormat, text)
@@ -44,7 +43,7 @@ local function LoadSkin()
 	}
 
 	local function ReplaceGossipText(button, text)
-		if text and text ~= "" then
+		if canaccessvalue(text) and text and text ~= "" then
 			local newText, count = gsub(text, ":32:32:0:0", ":32:32:0:0:64:64:5:59:5:59")
 			if count > 0 then
 				text = newText
@@ -60,7 +59,7 @@ local function LoadSkin()
 	end
 
 	local function replaceTextColor(text, r)
-		if r ~= 1 then
+		if canaccessvalue(r) and r ~= 1 then
 			text:SetTextColor(1, 1, 1)
 		end
 	end
@@ -74,15 +73,36 @@ local function LoadSkin()
 
 	T.SkinCloseButton(GossipFrameCloseButton, GossipFrame.backdrop)
 
-	T.SkinScrollBar(GossipFrame.GreetingPanel.ScrollBar)
+	T.SkinScrollBar(panel.ScrollBar)
 
-	GossipFrame.FriendshipStatusBar:StripTextures()
-	GossipFrame.FriendshipStatusBar:SetStatusBarTexture(C.media.texture)
-	GossipFrame.FriendshipStatusBar:CreateBackdrop("Overlay")
-	GossipFrame.FriendshipStatusBar.icon:SetPoint("TOPLEFT", -30, 7)
+	friendship:StripTextures()
+	friendship:SetStatusBarTexture(C.media.texture)
+	friendship:CreateBackdrop("Overlay")
+	if friendship.icon then friendship.icon:SetPoint("TOPLEFT", -30, 7) end
+
+	if not C.skins.shestak_style then
+		local header, footer = T.StyleQuestDialog(GossipFrame, GossipFrameTitleText)
+		goodbye:ClearAllPoints()
+		goodbye:SetPoint("CENTER", footer)
+		goodbye:SetWidth(math.max(110, goodbye:GetWidth()))
+
+		local function PositionScrollBox()
+			scrollBox:ClearAllPoints()
+			if friendship:IsShown() then
+				scrollBox:SetPoint("TOPLEFT", GossipFrame, "TOPLEFT", 8, -65)
+			else
+				scrollBox:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 3, -5)
+			end
+			scrollBox:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", 3, 5)
+		end
+		friendship:HookScript("OnShow", PositionScrollBox)
+		friendship:HookScript("OnHide", PositionScrollBox)
+		GossipFrame:HookScript("OnShow", PositionScrollBox)
+		PositionScrollBox()
+	end
 
 	-- Extreme hackage, blizzard makes button text on quest frame use hex color codes for some reason
-	hooksecurefunc(GossipFrame.GreetingPanel.ScrollBox, "Update", function(frame)
+	hooksecurefunc(scrollBox, "Update", function(frame)
 		for _, button in next, {frame.ScrollTarget:GetChildren()} do
 			if not button.IsSkinned then
 				local buttonText = button.GreetingText or button.GetFontString and button:GetFontString()

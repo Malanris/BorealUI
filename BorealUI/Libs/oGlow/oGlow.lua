@@ -1,3 +1,4 @@
+local T = unpack(BorealUI)
 local error = function(...) print("|cffff0000Error:|r "..string.format(...)) end
 
 local pipesTable = {}
@@ -21,6 +22,10 @@ local oGlow = CreateFrame("Frame", "oGlow")
 
 function oGlow:ADDON_LOADED(event, addon)
 	if addon == "BorealUI" then
+		if T.blizzardStyle then
+			self:UnregisterEvent(event, self.ADDON_LOADED)
+			return
+		end
 		for pipe in next, pipesTable do
 			self:EnablePipe(pipe)
 
@@ -93,7 +98,7 @@ end)
 -- Pipe API
 function oGlow:RegisterPipe(pipe, enable, disable, update, name)
 	if pipesTable[pipe] then
-		return nil, string.format("Pipe [%s] is already registered.")
+		return nil, string.format("Pipe [%s] is already registered.", pipe)
 	else
 		numPipes = numPipes + 1
 

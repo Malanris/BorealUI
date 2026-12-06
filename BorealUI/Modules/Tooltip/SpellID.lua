@@ -5,11 +5,12 @@ if C.tooltip.enable ~= true or C.tooltip.spell_id ~= true then return end
 --	Spell/Item IDs(idTip by Silverwind)
 ----------------------------------------------------------------------------------------
 local function addLine(self, id, isItem)
+	if not canaccessvalue(id) or not id then return end
 	for i = 1, self:NumLines() do
 		local line = _G[self:GetName().."TextLeft"..i]
 		if not line then break end
 		local text = line:GetText()
-		if T.IsSecretValue(text) or T.IsSecretValue(id) then break end
+		if not canaccessvalue(text) then break end
 		if text and strfind(text, id) then return end
 	end
 	if isItem then
@@ -22,13 +23,14 @@ end
 
 -- Spells
 hooksecurefunc("SetItemRef", function(link)
+	if not canaccessvalue(link) or type(link) ~= "string" then return end
 	local id = tonumber(link:match("spell:(%d+)"))
 	if id then addLine(ItemRefTooltip, id) end
 end)
 
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Spell, function(self, data)
 	if self ~= GameTooltip or self:IsForbidden() then return end
-	if data and data.id then
+	if data then
 		addLine(self, data.id)
 	end
 end)
@@ -45,7 +47,7 @@ local whiteTooltip = {
 
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(self, data)
 	if whiteTooltip[self] and not self:IsForbidden() then
-		if data and data.id then
+		if data then
 			addLine(self, data.id, true)
 		end
 	end
@@ -57,7 +59,7 @@ TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Macro, function(sel
 
 	local lineData = data.lines and data.lines[1]
 	local tooltipType = lineData and lineData.tooltipType
-	if not tooltipType then return end
+	if not canaccessvalue(tooltipType) or not tooltipType then return end
 
 	if tooltipType == 0 then -- item
 		addLine(self, lineData.tooltipID, true)
@@ -69,7 +71,7 @@ end)
 -- Toys
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Toy, function(self, data)
 	if self ~= GameTooltip or self:IsForbidden() then return end
-	if data and data.id then
+	if data then
 		addLine(self, data.id, true)
 	end
 end)

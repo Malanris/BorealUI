@@ -3,6 +3,19 @@
 ----------------------------------------------------------------------------------------
 --	First Time Launch and On Login file
 ----------------------------------------------------------------------------------------
+local showLuaErrors = not C.general.hide_lua_errors
+if GetCVarBool("scriptErrors") ~= showLuaErrors then
+	SetCVar("scriptErrors", showLuaErrors and 1 or 0)
+end
+
+if not showLuaErrors then
+	hooksecurefunc("StaticPopup_Show", function(which)
+		if which == "TOO_MANY_LUA_ERRORS" then
+			StaticPopup_Hide(which)
+		end
+	end)
+end
+
 local function InstallUI()
 	-- Don't need to set CVar multiple time
 	SetCVar("screenshotQuality", 8)
@@ -18,7 +31,6 @@ local function InstallUI()
 	SetCVar("autoLootDefault", 1)
 	SetCVar("RotateMinimap", 0)
 	SetCVar("autoQuestProgress", 1)
-	SetCVar("scriptErrors", 1)
 	SetCVar("taintLog", 0)
 	SetCVar("buffDurations", 1)
 	SetCVar("autoOpenLootHistory", 0)
@@ -186,26 +198,28 @@ OnLogon:SetScript("OnEvent", function(self)
 	if BorealUISettingsPerChar.RightBars == nil then BorealUISettingsPerChar.RightBars = C.actionbar.rightbars end
 	if BorealUISettingsPerChar.BottomBars == nil then BorealUISettingsPerChar.BottomBars = C.actionbar.bottombars end
 
-	if T.screenWidth < 1024 and GetCVar("gxMonitor") == "0" then
-		SetCVar("useUiScale", 0)
-		StaticPopup_Show("DISABLE_UI")
-	else
-		SetCVar("useUiScale", 1)
-		if C.general.uiscale > 1.28 then C.general.uiscale = 1.28 end
+	if not T.blizzardStyle then
+		if T.screenWidth < 1024 and GetCVar("gxMonitor") == "0" then
+			SetCVar("useUiScale", 0)
+			StaticPopup_Show("DISABLE_UI")
+		else
+			SetCVar("useUiScale", 1)
+			if C.general.uiscale > 1.28 then C.general.uiscale = 1.28 end
 
-		-- Set our uiScale
-		if tonumber(GetCVar("uiScale")) ~= tonumber(C.general.uiscale) then
-			SetCVar("uiScale", C.general.uiscale)
-		end
+			-- Set our uiScale
+			if tonumber(GetCVar("uiScale")) ~= tonumber(C.general.uiscale) then
+				SetCVar("uiScale", C.general.uiscale)
+			end
 
-		-- Hack for 4K and WQHD Resolution
-		if C.general.uiscale < 0.64 then
-			UIParent:SetScale(C.general.uiscale)
-		end
+			-- Hack for 4K and WQHD Resolution
+			if C.general.uiscale < 0.64 then
+				UIParent:SetScale(C.general.uiscale)
+			end
 
-		-- Install default if we never ran BorealUI on this character
-		if not BorealUISettingsPerChar.Install then
-			StaticPopup_Show("INSTALL_UI")
+			-- Install default if we never ran BorealUI on this character
+			if not BorealUISettingsPerChar.Install then
+				StaticPopup_Show("INSTALL_UI")
+			end
 		end
 	end
 

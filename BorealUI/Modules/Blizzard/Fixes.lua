@@ -8,45 +8,10 @@ if T.client == "ruRU" then
 end
 
 ----------------------------------------------------------------------------------------
---	Fix ShouldShowMawBuffs taint
-----------------------------------------------------------------------------------------
-local orig = ShouldShowMawBuffs
-ShouldShowMawBuffs = function()
-    if C_Secrets.ShouldAurasBeSecret() then return false end
-
-    return orig()
-end
-
-----------------------------------------------------------------------------------------
 -- !!NoTaint2 (Code by warbaby 2022-11 http://abyui.top https://github.com/aby-ui)
 ----------------------------------------------------------------------------------------
-if not NoTaint2_Proc_ResetActionButtonAction then
-	NoTaint2_Proc_ResetActionButtonAction = 1
-
-	-- use /run ActionButton2.action = 2 ActionButton2:UpdateAction() to test
-
-	function NoTaint2_ResetActionButtonAction(self)
-		local ok = issecurevariable(self, "action")
-		if not ok and not InCombatLockdown() then
-			self.action=nil
-			self:SetAttribute("_aby", "action")
-		end
-	end
-
-	for _, v in ipairs(ActionBarButtonEventsFrame.frames) do
-		hooksecurefunc(v, "UpdateAction", NoTaint2_ResetActionButtonAction)
-	end
-
-	local f1 = CreateFrame("Frame")
-	f1:RegisterEvent("PLAYER_REGEN_ENABLED")
-	f1:SetScript("OnEvent", function()
-		for _, v in ipairs(ActionBarButtonEventsFrame.frames) do
-			NoTaint2_ResetActionButtonAction(v)
-		end
-	end)
-end
-
-if not NoTaint2_CleanStaticPopups then
+-- Blizzard UI uses the native Edit Mode lifecycle.
+if not T.blizzardStyle and not NoTaint2_CleanStaticPopups then
 	--code since !NoTaint, test: /run StaticPopup_Show('PARTY_INVITE',"a") /dump issecurevariable(StaticPopup1, "which")
 	function NoTaint2_CleanStaticPopups()
 		for index = 1, 4, 1 do
@@ -127,7 +92,7 @@ if not NoTaint2_CleanStaticPopups then
 	end)
 end
 
-if not NoTaint2_Proc_StopEnterWorldLayout then
+if not T.blizzardStyle and not NoTaint2_Proc_StopEnterWorldLayout then
 	NoTaint2_Proc_StopEnterWorldLayout = 1
 	local f2 = CreateFrame("Frame")
 	f2:RegisterEvent("PLAYER_LEAVING_WORLD")

@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.tooltip.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------
@@ -66,9 +67,12 @@ for _, tt in pairs(tooltips) do
 			header.backdrop:SetInside(header, 0, 3)
 		end
 
-		tt.GetBackdrop = function() return backdrop end
-		tt.GetBackdropColor = function() return tipBackground[1], tipBackground[2], tipBackground[3], C.media.backdrop_alpha end
-		tt.GetBackdropBorderColor = function() return unpack(tipBorder) end
+		-- Map pins use the shared tooltip and its embedded item tooltip.
+		if tt ~= GameTooltip and tt ~= EmbeddedItemTooltip then
+			tt.GetBackdrop = function() return backdrop end
+			tt.GetBackdropColor = function() return tipBackground[1], tipBackground[2], tipBackground[3], C.media.backdrop_alpha end
+			tt.GetBackdropBorderColor = function() return unpack(tipBorder) end
+		end
 	end
 end
 

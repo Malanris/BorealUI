@@ -202,35 +202,50 @@ end)
 
 local function CreateAuditPanel()
 	local character = CharacterFrame
-	if not character or CharacterFrameTab4 or not CHARACTERFRAME_SUBFRAMES or not CharacterFrameTab3 then return end
+	if not character or BorealUICharacterAudit or not CHARACTERFRAME_SUBFRAMES or not CharacterFrameTab3 then return end
+	local tabID = math.max(3, character.numTabs or 3) + 1
+	while _G["CharacterFrameTab"..tabID] do
+		tabID = tabID + 1
+	end
 	local panel = CreateFrame("Frame", "BorealUICharacterAudit", character, "BackdropTemplate")
-	panel:SetID(4)
+	panel:SetID(tabID)
 	panel:SetPoint("TOPLEFT", character, "TOPLEFT", 11, -28)
 	panel:SetPoint("BOTTOMRIGHT", character, "BOTTOMRIGHT", -11, 11)
 	panel:SetTemplate("Overlay")
 	panel:Hide()
 	tinsert(CHARACTERFRAME_SUBFRAMES, panel:GetName())
 
-	local tab = CreateFrame("Button", "CharacterFrameTab4", character, "CharacterFrameTabTemplate")
-	tab:SetID(4)
+	local tab = CreateFrame("Button", "CharacterFrameTab"..tabID, character, "CharacterFrameTabTemplate")
+	tab:SetID(tabID)
 	tab:SetText(L_CHARACTER_AUDIT_TAB)
 	tab:SetPoint("TOPLEFT", CharacterFrameTab3, "TOPRIGHT", 1, 0)
 	tab:SetScript("OnClick", function()
 		ToggleCharacter(panel:GetName(), true)
 	end)
-	PanelTemplates_SetNumTabs(character, 4)
+	PanelTemplates_SetNumTabs(character, tabID)
 	PanelTemplates_TabResize(tab, 0)
-	if C.skins.blizzard_frames and not tab.backdrop then T.SkinTab(tab) end
+	if not T.blizzardStyle and C.skins.blizzard_frames then
+		tab.selectedTextY = tab.deselectedTextY or 2
+		if not tab.backdrop then T.SkinTab(tab) end
+	end
 	PanelTemplates_SetTab(character, PanelTemplates_GetSelectedTab(character) or 1)
 
 	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 10, -8)
+	local titleFont, _, titleFlags = title:GetFont()
+	title:SetFont(titleFont, 12, titleFlags)
 	title:SetText(L_CHARACTER_AUDIT_TITLE)
 	local priority = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-	priority:SetSize(112, 20)
-	priority:SetPoint("TOPRIGHT", -10, -6)
+	priority:SetHeight(20)
 	priority:SetText(L_AUDIT_PRIORITY)
 	priority:SkinButton()
+	priority:SetNormalFontObject(GameFontHighlightSmall)
+	priority:SetHighlightFontObject(GameFontHighlightSmall)
+	priority:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -7)
+	priority:SetWidth(math.ceil(priority:GetFontString():GetStringWidth()) + 16)
+	title:SetPoint("RIGHT", priority, "LEFT", -8, 0)
+	title:SetWordWrap(false)
+	title:SetJustifyH("LEFT")
 	priority:SetScript("OnClick", function(self)
 		local specID, specName, _, _, _, primary = ActiveSpec()
 		if not specID or specID == 0 or not specName or not primaryNames[primary] then return end

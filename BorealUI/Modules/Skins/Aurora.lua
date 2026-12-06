@@ -1,4 +1,5 @@
 ﻿local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 
 ----------------------------------------------------------------------------------------
 --	Skin some BorealUI frames if loaded Aurora

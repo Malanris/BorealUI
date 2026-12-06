@@ -1,4 +1,5 @@
 local T, C, L, _ = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.unitframe.enable ~= true or C.filger.enable ~= true then return end
 if T.Midnight then return end
 ----------------------------------------------------------------------------------------

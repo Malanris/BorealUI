@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.minimap.bg_map_stylization ~= true or C_AddOns.IsAddOnLoaded("Capping") or C_AddOns.IsAddOnLoaded("Aurora") or C_AddOns.IsAddOnLoaded("EnhanceBattlefieldMinimap") then return end
 
 ----------------------------------------------------------------------------------------

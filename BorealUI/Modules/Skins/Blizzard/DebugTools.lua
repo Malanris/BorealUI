@@ -52,12 +52,13 @@ local function LoadSecondarySkin()
 	ScriptErrorsFrame:StripTextures()
 	ScriptErrorsFrame:SetTemplate("Transparent")
 	ScriptErrorsFrame.Reload:SkinButton()
-	ScriptErrorsFrame.Close:SkinButton()
+	local close = ScriptErrorsFrame.CloseButton or ScriptErrorsFrame.Close
+	if close then close:SkinButton() end
 
 	T.SkinNextPrevButton(ScriptErrorsFrame.PreviousError, true)
 	T.SkinNextPrevButton(ScriptErrorsFrame.NextError)
 	T.SkinScrollBar(ScriptErrorsFrame.ScrollFrame.ScrollBar)
-	T.SkinCloseButton(ScriptErrorsFrameClose)
+	if ScriptErrorsFrameClose then T.SkinCloseButton(ScriptErrorsFrameClose) end
 
 	local scroll = ScriptErrorsFrame.ScrollFrame.ScrollBar
 	scroll:SetPoint("TOPLEFT", ScriptErrorsFrame.ScrollFrame, "TOPRIGHT", 10, 2)

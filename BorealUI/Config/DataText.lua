@@ -10,7 +10,7 @@ local function class(string)
 end
 
 LPSTAT_FONT = {
-	font = C.font.stats_font,				-- Path to your font
+	font = T.borealTextFont or C.font.stats_font,				-- Path to your font
 	color = {1, 1, 1},						-- {red, green, blue} or "CLASS"
 	size = C.font.stats_font_size,			-- Point font size
 	alpha = 1,								-- Alpha transparency
@@ -32,40 +32,40 @@ LPSTAT_CONFIG = {
 		enabled = C.stats.latency,
 		fmt = "[color]%d|r"..class"ms",	-- "77ms", [color] inserts latency color code
 	 	anchor_frame = "Clock", anchor_to = "left", anchor_from = "right",
-		x_off = C.stats.clock and 3 or 0, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
+		x_off = C.stats.clock and 8 or 0, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
 	FPS = {
 		enabled = C.stats.fps,
-		fmt = "%d"..class"fps",	-- "42fps"
+		fmt = "%d "..class"FPS",
 		max_addons = nil,	-- Holding Alt reveals hidden addons
 		anchor_frame = C.stats.latency and "Latency" or "Clock", anchor_to = "left", anchor_from = "right",
-		x_off = 3, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
+		x_off = 8, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
 	Friends = {
 		enabled = C.stats.friend,
-		fmt = "%d/%d"..class"f",	-- "3/40F"
+		fmt = class(T.client == "ruRU" and "Друзья: " or "Friends: ").."%d/%d",
 		maxfriends = nil,	-- Set max friends listed, nil means no limit
 		anchor_frame = C.stats.fps and "FPS" or C.stats.latency and "Latency" or "Clock", anchor_to = "left", anchor_from = "right",
-		x_off = 3, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
+		x_off = 8, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
 	Guild = {
 		enabled = C.stats.guild,
-		fmt = "%d/%d"..class"g",	-- "5/114G"
+		fmt = class(T.client == "ruRU" and "Гильдия: " or "Guild: ").."%d/%d",
 		maxguild = nil,	-- Set max members listed, nil means no limit. Alt-key reveals hidden members
 		threshold = 1,	-- Minimum level displayed (1-90)
 		show_xp = true,	-- Show guild experience
 		sorting = "class",	-- Default roster sorting: name, level, class, zone, rank, note
 		anchor_frame = C.stats.friend and "Friends" or C.stats.fps and "FPS" or C.stats.latency and "Latency" or "Clock", anchor_to = "left", anchor_from = "right",
-		x_off = 3, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
+		x_off = 8, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
 	Durability = {
 		enabled = C.stats.durability,
-		fmt = "[color]%d|r%%"..class"d",	-- "54%D", [color] inserts durability color code
+		fmt = class(T.client == "ruRU" and "Прочность: " or "Durability: ").."[color]%d|r%%",
 		man = true,	-- Hide bliz durability man
 		ignore_inventory = false,	-- Ignore inventory gear when auto-repairing
 		gear_icons = false,	-- Show your gear icons in the tooltip
 		anchor_frame = C.stats.guild and "Guild" or C.stats.friend and "Friends" or C.stats.fps and "FPS" or C.stats.latency and "Latency" or "Clock", anchor_to = "left", anchor_from = "right",
-		x_off = 3, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
+		x_off = 8, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
 	Experience = {
 		enabled = C.stats.experience,
@@ -80,7 +80,7 @@ LPSTAT_CONFIG = {
 			--	Total Played [playedtotal]		Level Played [playedlevel]		Session Played [playedsession]
 		xp_normal_fmt = "[curxp]([cur%]%)"..class"XP",	-- XP string used when not rested
 		xp_rested_fmt = "[curxp]([cur%]%)"..class"XP ".." [restxp]([rest%]%)"..class"R",	-- XP string used when rested
-		played_fmt = class"Online: ".."|r".."[playedsession]",	-- Played time format
+		played_fmt = class(T.client == "ruRU" and "В сети: " or "Online: ").."[playedsession]",	-- Played time format
 		short = true, thousand = "k", million = "m", billion = "b",	-- Short numbers ("4.5m" "355.3k")
 			-- Faction tags:
 			--	Faction name [repname]
@@ -97,12 +97,12 @@ LPSTAT_CONFIG = {
 			["Гидраксианские Повелители Вод"] = "Повелители Вод",
 		},
 		anchor_frame = C.stats.durability and "Durability" or C.stats.guild and "Guild" or C.stats.friend and "Friends" or C.stats.fps and "FPS" or C.stats.latency and "Latency" or "Clock", anchor_to = "left", anchor_from = "right",
-		x_off = 3, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
+		x_off = 8, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
 	Talents = {
 		enabled = C.stats.talents,
 		anchor_frame = C.stats.experience and "Experience" or C.stats.durability and "Durability" or C.stats.guild and "Guild" or C.stats.friend and "Friends" or C.stats.fps and "FPS" or C.stats.latency and "Latency" or "Clock", anchor_to = "left", anchor_from = "right",
-		x_off = 3, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
+		x_off = 8, y_off = 0, tip_frame = "UIParent", tip_anchor = "BOTTOMLEFT", tip_x = 21, tip_y = 20
 	},
 	MovementSpeed = {
 		enabled = C.stats.movement_speed,
@@ -115,6 +115,14 @@ LPSTAT_CONFIG = {
 		y_off = C.actionbar.enable and -5 or 8,
 	},
 -- Bottomright block
+	BagStatus = {
+		enabled = true,
+		anchor_frame = C.stats.damage and "Damage" or C.stats.location and "Location" or C.stats.coords and "Coords" or "UIParent",
+		anchor_to = "right",
+		anchor_from = (C.stats.damage or C.stats.location or C.stats.coords) and "left" or "bottomright",
+		x_off = (C.stats.damage or C.stats.location or C.stats.coords) and -8 or -17,
+		y_off = (C.stats.damage or C.stats.location or C.stats.coords) and 0 or 11,
+	},
 	Coords = {
 		enabled = C.stats.coords,
 		fmt = "%.0f,%.0f",
@@ -149,9 +157,10 @@ LPSTAT_CONFIG = {
 		enabled = true,
 		style = 1,	-- Display styles: [1] 55g 21s 11c [2] 8829.4g [3] 823.55.94 [4] with texture
 		anchor_frame = cBN and "NivayacBniv_Bag" or C.bag.enable and "StuffingFrameBags" or "Location",
-		anchor_to = "right", anchor_from = cBN and "bottom" or C.bag.enable and "topright" or "left",
-		x_off = cBN and 15 or C.bag.enable and -25 or -3,
-		y_off = cBN and 8 or C.bag.enable and -13 or 0,
+		anchor_to = not cBN and C.bag.enable and C.bag.categories and "left" or "right",
+		anchor_from = cBN and "bottom" or C.bag.enable and (C.bag.categories and "bottomleft" or "topright") or "left",
+		x_off = cBN and 15 or C.bag.enable and (C.bag.categories and 10 or -25) or -3,
+		y_off = cBN and 8 or C.bag.enable and (C.bag.categories and 17.5 or -13) or 0,
 		tip_frame = cBN and "NivayacBniv_Bag" or C.bag.enable and "StuffingFrameBags" or "UIParent",
 		tip_anchor = cBN and "TOPRIGHT" or C.bag.enable and "TOPRIGHT" or "BOTTOMRIGHT",
 		tip_x = cBN and 0 or C.bag.enable and -50 or -21,
@@ -199,6 +208,34 @@ LPSTAT_CONFIG = {
 		x_off = 3, y_off = 0,
 	},
 }
+
+if T.blizzardStyle then
+	LPSTAT_FONT.font, LPSTAT_FONT.size, LPSTAT_FONT.flags = GameFontHighlightSmall:GetFont()
+	LPSTAT_CONFIG.Gold.enabled = C.bag.enable
+
+	local function AnchorRow(names, edge, side, nextSide, inset)
+		local previous
+		for _, name in ipairs(names) do
+			local stat = LPSTAT_CONFIG[name]
+			if stat.enabled then
+				stat.anchor_frame = previous or "UIParent"
+				stat.anchor_to = side
+				stat.anchor_from = previous and nextSide or edge
+				stat.x_off = previous and inset / 2 or inset
+				stat.y_off = previous and 0 or 8
+				previous = name
+			end
+		end
+	end
+
+	AnchorRow({"Clock", "Latency", "FPS", "Friends", "Guild", "Durability", "Experience", "Talents"},
+		"bottomleft", "left", "right", 16)
+	AnchorRow({"Coords", "Location", "Damage", "BagStatus"}, "bottomright", "right", "left", -16)
+
+	local speed = LPSTAT_CONFIG.MovementSpeed
+	speed.anchor_frame, speed.anchor_to, speed.anchor_from = "UIParent", "bottom", "bottom"
+	speed.x_off, speed.y_off = 0, 8
+end
 
 -- Show armor for tanks instead of power
 local Armor = class"Armor: ".."[armor]"

@@ -1,4 +1,5 @@
 ﻿local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.skins.blizzard_frames ~= true or C.skins.ace3 ~= true then return end
 
 ----------------------------------------------------------------------------------------

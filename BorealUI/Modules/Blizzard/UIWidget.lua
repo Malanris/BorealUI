@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 
 ----------------------------------------------------------------------------------------
 --	UIWidget position
@@ -37,18 +38,6 @@ hooksecurefunc(below, "SetPoint", function(self, _, anchor)
 	if anchor and anchor ~= belowAnchor then
 		self:ClearAllPoints()
 		self:SetPoint("TOP", belowAnchor)
-	end
-end)
-
--- Power Bar Widget
-local powerAnchor = CreateFrame("Frame", "UIWidgetPowerBarAnchor", UIParent)
-powerAnchor:SetSize(210, 30)
-powerAnchor:SetPoint(unpack(C.position.uiwidget_below))
-
-hooksecurefunc(power, "SetPoint", function(self, _, anchor)
-	if anchor and anchor ~= powerAnchor then
-		self:ClearAllPoints()
-		self:SetPoint("TOP", powerAnchor)
 	end
 end)
 
@@ -229,14 +218,6 @@ local function SkinItem(widget)
 	end
 end
 
-local function SkinText(widget, widgetInfo)
-	if widgetInfo.enabledState == 3 then
-		T.ReplaceIconString(widget.Text, nil, 30)	-- this is for major faction icon
-	else
-		T.ReplaceIconString(widget.Text)			-- find in Worldsoul Memory tooltip
-	end
-end
-
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("UPDATE_UI_WIDGET")
 frame:RegisterEvent("UPDATE_ALL_UI_WIDGETS")
@@ -275,12 +256,6 @@ hooksecurefunc(UIWidgetTemplateScenarioHeaderCurrenciesAndBackgroundMixin, "Setu
 	end
 end)
 
-hooksecurefunc(UIWidgetTemplateStatusBarMixin, "Setup", function(widget)
-	if CanSkinWidget(widget) then
-		SkinStatusBar(widget)
-	end
-end)
-
 hooksecurefunc(UIWidgetBaseSpellTemplateMixin, "Setup", function(widget)
 	if CanSkinWidget(widget) then
 		SkinSpell(widget)
@@ -293,8 +268,3 @@ hooksecurefunc(UIWidgetBaseItemTemplateMixin, "Setup", function(widget)
 	end
 end)
 
-hooksecurefunc(UIWidgetTemplateTextWithStateMixin, "Setup", function(widget, widgetInfo)
-	if CanSkinWidget(widget) then
-		SkinText(widget, widgetInfo)
-	end
-end)

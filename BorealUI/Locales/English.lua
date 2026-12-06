@@ -5,6 +5,7 @@
 L_ANNOUNCE_FF_NOFOOD = "No Food: "
 L_ANNOUNCE_FF_NOFLASK = "No Flask: "
 L_ANNOUNCE_FF_ALLBUFFED = "All Buffed!"
+L_ANNOUNCE_FF_UNAVAILABLE = "Some group buffs could not be checked."
 L_ANNOUNCE_FF_CHECK_BUTTON = "Check food and flask"
 
 -- Says thanks for some spells
@@ -108,7 +109,7 @@ L_ERRORFRAME_L = "Click to view errors."
 -- Bags
 L_BAG_SHOW_BAGS = "Show Bags"
 L_BAG_RIGHT_CLICK_SEARCH = "Right-click to search"
-L_BAG_STACK_MENU = "Stack"
+L_BAG_STACK_MENU = "Merge stacks"
 L_BAG_RIGHT_CLICK_CLOSE = "Right-click to open menu"
 
 -- Grab mail
@@ -310,7 +311,7 @@ L_CHARACTER_AUDIT_EMPTY = "Empty"
 L_CHARACTER_AUDIT_OK = "OK"
 L_CHARACTER_AUDIT_ENCHANT = "Enchant"
 L_CHARACTER_AUDIT_SOCKETS = "Sockets: %d"
-L_CHARACTER_AUDIT_SPEC = "BorealUI · %s"
+L_CHARACTER_AUDIT_SPEC = "BorealUI - %s"
 L_CHARACTER_AUDIT_UPGRADE = "Good upgrade"
 L_CHARACTER_AUDIT_DOWNGRADE = "Likely a downgrade"
 L_CHARACTER_AUDIT_FIT = "Suited to this specialization"
@@ -347,7 +348,9 @@ L_KEYSTONE_LOOT = "Personal gear"
 L_KEYSTONE_NO_LOOT = "No gear recorded yet"
 
 L_TRACKER_FOCUS = "Focus"
-L_STATS_MOVEMENT_SPEED = "Current movement speed · 100% = normal running speed"
+L_STATS_MOVEMENT_SPEED = "Current movement speed (100% = normal running speed)"
+L_BOREAL_BAG_FREE = "Free slots"
+L_BOREAL_BAG_OTHER = "Other items"
 L_TRACKER_FOCUS_FILTERS = "Quest filters"
 L_TRACKER_FOCUS_PINS = "Pin quests"
 L_TRACKER_FOCUS_IN_PROGRESS = "In progress in this area"

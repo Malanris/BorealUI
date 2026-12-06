@@ -1,5 +1,5 @@
 local T, C = unpack(BorealUI)
-if not C.actionbar.enable or not C.automation.druid_flight_button or T.class ~= "DRUID" then return end
+if (not T.blizzardStyle and not C.actionbar.enable) or not C.automation.druid_flight_button or T.class ~= "DRUID" then return end
 
 local travelSpellID = 783
 local groundTravelFormID = 3
@@ -12,7 +12,7 @@ initializer:SetScript("OnEvent", function(self)
 
 	local button = CreateFrame("Button", "BorealUIDruidFlightButton", UIParent, "SecureActionButtonTemplate,SecureHandlerStateTemplate")
 	button:Hide()
-	button:SetPoint("BOTTOMRIGHT", ExtraButtonAnchor, "TOPRIGHT", 0, 6)
+	button:SetPoint("BOTTOMRIGHT", ExtraButtonAnchor or ExtraAbilityContainer or UIParent, "TOPRIGHT", 0, 6)
 	button:SetSize(34, 34)
 	button:SetTemplate("Transparent")
 	button:SetBackdropBorderColor(unpack(C.media.classborder_color))
@@ -29,7 +29,7 @@ initializer:SetScript("OnEvent", function(self)
 
 	local binding = button:CreateFontString(nil, "OVERLAY")
 	binding:SetPoint("TOPRIGHT", -1, -1)
-	binding:SetFont(C.font.action_bars_font, C.font.action_bars_font_size, "OUTLINE")
+	binding:SetFont(T.blizzardStyle and GameFontHighlightSmall:GetFont() or C.font.action_bars_font, C.font.action_bars_font_size, "OUTLINE")
 	binding:SetText("M3")
 
 	-- Release the temporary mouse binding even if combat begins before the next update.

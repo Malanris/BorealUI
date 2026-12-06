@@ -16,6 +16,74 @@ local ST_FISHBAG = 2
 local ST_SPECIAL = 3
 local bag_bars = 0
 local unusable
+local ru = T.client == "ruRU"
+local bagFont, bagFontSize, bagFontStyle = C.font.bags_font, C.font.bags_font_size, C.font.bags_font_style
+local bagTextFont = T.borealTextFont or C.media.normal_font
+if T.blizzardStyle then
+	bagFont, bagFontSize, bagFontStyle = GameFontHighlightSmall:GetFont()
+	bagTextFont = GameFontHighlight:GetFont()
+end
+local junkRules = {
+	{"poor", ru and "Серые предметы" or "Poor-quality items"},
+	{"weapon", C_Item.GetItemClassInfo(Enum.ItemClass.Weapon)},
+	{"armor", C_Item.GetItemClassInfo(Enum.ItemClass.Armor)},
+}
+
+local COLLECTIONS, WARBAND_GEAR, OLD_GEAR_TOKENS = -1, 249, 250
+local VENDOR_REJECTED, OLD_MATERIALS, JUNK, OTHER, EMPTY = 251, 252, 253, 254, 255
+
+local function BagCategoryName(category)
+	if category == COLLECTIONS then return ru and "Питомцы и маунты" or "Pets and mounts" end
+	if category == WARBAND_GEAR then return ru and "Экипировка отряда" or "Warband gear" end
+	if category == OLD_GEAR_TOKENS then return ru and "Токены старой экипировки" or "Legacy gear tokens" end
+	if category == OLD_MATERIALS then return ru and "Реагенты прошлых дополнений" or "Previous expansion materials" end
+	if category == VENDOR_REJECTED then return ru and "Не нужно торговцу" or "Unsellable junk" end
+	if category == JUNK then return ru and "Мусор" or "Junk" end
+	if category == OTHER then return L_BOREAL_BAG_OTHER end
+	if category == EMPTY then return L_BOREAL_BAG_FREE end
+	return C_Item.GetItemClassInfo(category)
+end
+
+local defaultJunkExceptions = {
+	[49040] = ru and "Дживс" or "Jeeves",
+	[40772] = ru and "Гномский армейский нож" or "Gnomish Army Knife",
+	[114943] = ru and "Образцовый гномский армейский нож" or "Ultimate Gnomish Army Knife",
+	[132523] = ru and "Батарея скверноботика" or "Reaves Battery",
+	[144341] = ru and "Перезаряжаемая батарея скверноботика" or "Rechargeable Reaves Battery",
+	[109599] = ru and "Нейроглушитель" or "Neural Silencer",
+	[198247] = ru and "Нейроглушитель Mk3" or "Neural Silencer Mk3",
+	[87216] = ru and "Термическая наковальня" or "Thermal Anvil",
+}
+
+local function GetBagPreferences()
+	local settings = BorealUISettingsPerChar
+	if not settings.BagPreferences then
+		settings.BagPreferences = {collapsed = {}, poor = true, level = 300}
+	end
+	settings.BagPreferences.collapsed = settings.BagPreferences.collapsed or {}
+	settings.BagPreferences.vendorRejected = settings.BagPreferences.vendorRejected or {}
+	settings.BagPreferences.hidden = settings.BagPreferences.hidden or {}
+	settings.BagPreferences.junkExceptions = settings.BagPreferences.junkExceptions or {}
+	settings.BagPreferences.junkExceptionNames = settings.BagPreferences.junkExceptionNames or {}
+	return settings.BagPreferences
+end
+
+local function IsJunkException(preferences, itemID)
+	local override = preferences.junkExceptions[itemID]
+	if override ~= nil then return override end
+	return defaultJunkExceptions[itemID] ~= nil
+end
+
+local function ToggleJunkException(owner, preferences, itemID)
+	local enabled = not IsJunkException(preferences, itemID)
+	if enabled == (defaultJunkExceptions[itemID] ~= nil) then
+		preferences.junkExceptions[itemID] = nil
+	else
+		preferences.junkExceptions[itemID] = enabled
+	end
+	owner:LayoutBackpackCategories()
+	return enabled
+end
 
 -- Unfit-1.0 Library
 if T.class == "DEATHKNIGHT" then
@@ -204,9 +272,10 @@ local function _getRealItemLevel(link, bag, slot)
 	if ItemDB[link] then return ItemDB[link] end
 
 	local realItemLevel = C_Item.GetCurrentItemLevel(ItemLocation:CreateFromBagAndSlot(bag, slot))
-
-	ItemDB[link] = tonumber(realItemLevel)
-	return realItemLevel
+	if canaccessvalue(realItemLevel) and realItemLevel and realItemLevel > 0 then
+		ItemDB[link] = realItemLevel
+		return realItemLevel
+	end
 end
 
 local itemSpellID = {
@@ -290,9 +359,23 @@ function Stuffing:SlotUpdate(b)
 				b.itemlevel = tonumber(b.itemlevel) or 0
 				b.frame.text:SetText(b.itemlevel)
 			else
-				if b.itemlevel and b.itemlevel > 1 and quality > 1 and (b.itemClassID == 2 or b.itemClassID == 4 or (b.itemClassID == 3 and b.itemSubClassID == 11)) then
-					b.itemlevel = _getRealItemLevel(clink, b.bag, b.slot) or b.itemlevel
-					b.frame.text:SetText(b.itemlevel)
+				local _, _, _, equipLoc, _, classID, subclassID = C_Item.GetItemInfoInstant(clink)
+				local gear = canaccessvalue(classID) and (classID == Enum.ItemClass.Weapon or classID == Enum.ItemClass.Armor)
+				local artifactRelic = canaccessvalue(classID) and canaccessvalue(subclassID) and classID == Enum.ItemClass.Gem and subclassID == 11
+				if (gear and canaccessvalue(equipLoc) and equipLoc and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE") or artifactRelic then
+					local level = _getRealItemLevel(clink, b.bag, b.slot)
+					if not level or level == 0 then level = C_Item.GetDetailedItemLevelInfo(clink) end
+					if not canaccessvalue(level) or not level or level == 0 then level = b.itemlevel end
+					if canaccessvalue(level) and level and level > 0 then
+						b.itemlevel = level
+						b.frame.text:SetText(level)
+					elseif canaccessvalue(info.itemID) and info.itemID then
+						self.itemLevelPending = self.itemLevelPending or {}
+						if not self.itemLevelPending[info.itemID] then
+							self.itemLevelPending[info.itemID] = true
+							C_Item.RequestLoadItemDataByID(info.itemID)
+						end
+					end
 				end
 			end
 		end
@@ -381,7 +464,7 @@ function Stuffing:SlotUpdate(b)
 		end
 	end
 
-	b.frame:Show()
+	b.frame:SetShown(not b.categoryHidden)
 end
 
 function Stuffing:BagSlotUpdate(bag)
@@ -415,6 +498,14 @@ local function AddBankTabSettingsToTooltip(tooltip, depositFlags)
 	local filterList = ContainerFrameUtil_ConvertFilterFlagsToList(depositFlags)
 	if filterList then
 		GameTooltip_AddNormalLine(tooltip, BANK_TAB_DEPOSIT_ASSIGNMENTS:format(filterList), true)
+	end
+end
+
+local emptyBagSlotTexture = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag"
+
+local function PutCursorItemInBagSlot(button)
+	if CursorHasItem() then
+		PutItemInBag(button:GetID())
 	end
 end
 
@@ -463,16 +554,19 @@ function Stuffing:BagFrameSlotNew(p, slot)
 
 		ret.frame.ID = C_Container.ContainerIDToInventoryID(slot + 1)
 		local bag_tex = GetInventoryItemTexture("player", ret.frame.ID)
-		_G[ret.frame:GetName().."IconTexture"]:SetTexture(bag_tex)
+		_G[ret.frame:GetName().."IconTexture"]:SetTexture(bag_tex or emptyBagSlotTexture)
 		ret.frame:SetID(ret.frame.ID)
 
+		ret.frame:EnableMouse(true)
+		ret.frame:RegisterForClicks("LeftButtonUp")
 		ret.frame:RegisterForDrag("LeftButton")
 		ret.frame:SetScript("OnDragStart", function(self)
-			PickupBagFromSlot(self:GetID())
+			if not GetCursorInfo() then
+				PickupBagFromSlot(self:GetID())
+			end
 		end)
-		ret.frame:SetScript("OnReceiveDrag", function(self)
-			PutItemInBag(self:GetID())
-		end)
+		ret.frame:SetScript("OnClick", PutCursorItemInBagSlot)
+		ret.frame:SetScript("OnReceiveDrag", PutCursorItemInBagSlot)
 
 		local tooltip_show = function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_LEFT", 19, 7)
@@ -565,18 +659,45 @@ function Stuffing:SlotNew(bag, slot)
 		ret.frame:SetNormalTexture(0)
 		ret.frame:SetFrameStrata("HIGH")
 		ret.frame:SetFrameLevel(20)
+		if C.bag.categories and bag >= 0 and bag <= Enum.BagIndex.ReagentBag then
+			-- Preserve Blizzard's item-use handler and observe only Ctrl+left-click.
+			ret.frame:HookScript("OnClick", function(button, mouseButton)
+				if mouseButton == "LeftButton" and IsControlKeyDown() and not IsShiftKeyDown() and not IsAltKeyDown()
+					and not InCombatLockdown() and not CursorHasItem() then
+					local itemID = C_Container.GetContainerItemID(button:GetParent():GetID(), button:GetID())
+					if canaccessvalue(itemID) and itemID then
+						local preferences = GetBagPreferences()
+						local name = C_Item.GetItemNameByID(itemID)
+						if not canaccessvalue(name) or not name then
+							local link = C_Container.GetContainerItemLink(button:GetParent():GetID(), button:GetID())
+							name = canaccessvalue(link) and link and link:match("|h%[(.-)%]|h")
+						end
+						local enabled = ToggleJunkException(self, preferences, itemID)
+						if enabled and name and not defaultJunkExceptions[itemID] then
+							preferences.junkExceptionNames[itemID] = name
+						elseif not enabled then
+							preferences.junkExceptionNames[itemID] = nil
+						end
+						name = name or defaultJunkExceptions[itemID] or (ru and "Предмет" or "Item")
+						local message = enabled and (ru and "Исключён из мусора: %s" or "Excluded from junk: %s")
+							or (ru and "Исключение снято: %s" or "Junk exception removed: %s")
+						print(message:format(name))
+					end
+				end
+			end)
+		end
 
 		ret.icon = _G[ret.frame:GetName().."IconTexture"]
 		ret.icon:CropIcon()
 
 		ret.count = _G[ret.frame:GetName().."Count"]
-		ret.count:SetFont(C.font.bags_font, C.font.bags_font_size, C.font.bags_font_style)
+		ret.count:SetFont(bagFont, bagFontSize, bagFontStyle)
 		ret.count:SetShadowOffset(C.font.bags_font_shadow and 1 or 0, C.font.bags_font_shadow and -1 or 0)
 		ret.count:SetPoint("BOTTOMRIGHT", 1, 1)
 
 		if C.bag.ilvl == true then
 			ret.frame.text = ret.frame:CreateFontString(nil, "ARTWORK")
-			ret.frame.text:SetFont(C.font.bags_font, C.font.bags_font_size, C.font.bags_font_style)
+			ret.frame.text:SetFont(bagFont, bagFontSize, bagFontStyle)
 			ret.frame.text:SetPoint("TOPLEFT", 1, -1)
 			ret.frame.text:SetTextColor(1, 1, 0)
 		end
@@ -694,7 +815,30 @@ local bindAccount = {
 	[ITEM_BNETACCOUNTBOUND] = true,
 }
 
+local function BagNameMatches(name, query, queryLength)
+	if not canaccessvalue(name) or not name or name == "" then return false end
+	if name:find(query, 1, true) then return true end
+
+	-- Compare only at UTF-8 character boundaries so the client can fold Cyrillic and other scripts.
+	local starts = {}
+	for offset in name:gmatch("()[^\128-\191]") do
+		starts[#starts + 1] = offset
+	end
+	starts[#starts + 1] = #name + 1
+	for index = 1, #starts - queryLength do
+		local candidate = name:sub(starts[index], starts[index + queryLength] - 1)
+		if strcmputf8i(candidate, query) == 0 then return true end
+	end
+	return false
+end
+
 function Stuffing:SearchUpdate(str)
+	if C.bag.categories then
+		str = str:match("^%s*(.-)%s*$")
+		self.categoryQuery = str ~= "" and str or nil
+		self:LayoutBackpackCategories()
+		return
+	end
 	str = string.lower(str)
 
 	for _, b in ipairs(self.buttons) do
@@ -760,9 +904,18 @@ function Stuffing:SearchReset()
 	end
 
 	self.frame.editbox:SetText("")
-	self.frame.editbox:Hide()
 	self.frame.editbox:ClearFocus()
 	self.frame.detail:Show()
+	if C.bag.categories then
+		if self.categoryQuery or self.categoryFilter then
+			self.categoryQuery = nil
+			self.categoryFilter = nil
+			self.frame.BorealCategoryPicker:SetText(ru and "Категории" or "Categories")
+			self:LayoutBackpackCategories()
+		end
+	else
+		self.frame.editbox:Hide()
+	end
 end
 
 function Stuffing:ToggleSlots(frame, first)
@@ -814,6 +967,128 @@ local function DragFunction(self, mode)
 	end
 end
 
+StaticPopupDialogs.BOREALUI_BAG_JUNK_LEVEL = {
+	text = ru and "Считать выбранную экипировку мусором ниже этого уровня предмета:" or "Treat selected gear below this item level as junk:",
+	button1 = ACCEPT,
+	button2 = CANCEL,
+	hasEditBox = true,
+	editBoxWidth = 100,
+	timeout = 0,
+	hideOnEscape = true,
+	preferredIndex = 3,
+	OnShow = function(dialog)
+		local edit = dialog.EditBox
+		edit:SetNumeric(true)
+		edit:SetMaxLetters(4)
+		edit:SetText(tostring(GetBagPreferences().level))
+		edit:SetFocus()
+		edit:HighlightText()
+	end,
+	OnAccept = function(dialog)
+		local level = tonumber(dialog.EditBox:GetText())
+		if level then
+			GetBagPreferences().level = level
+			Stuffing:LayoutBackpackCategories()
+		end
+	end,
+}
+
+function T.OpenBagVisibilityMenu(owner)
+	local preferences = GetBagPreferences()
+	local categoryIDs = {COLLECTIONS, WARBAND_GEAR, OLD_GEAR_TOKENS, OLD_MATERIALS, VENDOR_REJECTED, JUNK, OTHER, EMPTY}
+	local seen = {}
+	for _, category in pairs(Enum.ItemClass) do
+		if category >= 0 and category < OLD_MATERIALS and not seen[category] then
+			tinsert(categoryIDs, category)
+			seen[category] = true
+		end
+	end
+	table.sort(categoryIDs)
+	MenuUtil.CreateContextMenu(owner, function(_, menu)
+		menu:CreateTitle(ru and "Отображаемые категории" or "Visible categories")
+		menu:SetScrollMode(430)
+		for _, id in ipairs(categoryIDs) do
+			local category = id
+			local name = BagCategoryName(category)
+			if name and name ~= "" then
+				menu:CreateCheckbox(name, function()
+					if category == EMPTY then return preferences.showEmpty == true end
+					return not preferences.hidden[category]
+				end, function()
+					if category == EMPTY then
+						preferences.showEmpty = not preferences.showEmpty
+					else
+						preferences.hidden[category] = not preferences.hidden[category] or nil
+					end
+					Stuffing:LayoutBackpackCategories()
+				end)
+			end
+		end
+	end)
+end
+
+function Stuffing:OpenBagJunkMenu(owner)
+	if InCombatLockdown() then return end
+	local preferences = GetBagPreferences()
+	MenuUtil.CreateContextMenu(owner, function(_, menu)
+		menu:CreateTitle(ru and "Правила мусора" or "Junk rules")
+		local exceptions = menu:CreateButton(ru and "Исключения" or "Exceptions")
+		exceptions:SetScrollMode(330)
+		exceptions:CreateTitle(ru and "Ctrl+левый клик по предмету меняет исключение" or "Ctrl+left-click an item to toggle its exception")
+		local itemIDs, seen = {}, {}
+		for itemID in pairs(defaultJunkExceptions) do
+			seen[itemID] = true
+			tinsert(itemIDs, itemID)
+		end
+		for itemID, enabled in pairs(preferences.junkExceptions) do
+			if enabled and not seen[itemID] then tinsert(itemIDs, itemID) end
+		end
+		table.sort(itemIDs)
+		for _, id in ipairs(itemIDs) do
+			local itemID = id
+			local name = C_Item.GetItemNameByID(itemID)
+			if not canaccessvalue(name) or not name then
+				C_Item.RequestLoadItemDataByID(itemID)
+				name = preferences.junkExceptionNames[itemID] or defaultJunkExceptions[itemID]
+					or (ru and "Предмет загружается…" or "Loading item…")
+			end
+			exceptions:CreateCheckbox(name, function() return IsJunkException(preferences, itemID) end, function()
+				ToggleJunkException(self, preferences, itemID)
+			end)
+		end
+		menu:CreateCheckbox(ru and "Расходники прошлых дополнений" or "Previous expansion consumables", function()
+			return preferences.oldConsumables == true
+		end, function()
+			preferences.oldConsumables = not preferences.oldConsumables
+			self:LayoutBackpackCategories()
+		end)
+		for _, rule in ipairs({
+			{"otherClassTokens", ru and "Старые токены для других классов" or "Legacy tokens for other classes"},
+			{"allLegacyTokens", ru and "Все токены старой экипировки" or "All legacy gear tokens"},
+		}) do
+			local key = rule[1]
+			menu:CreateCheckbox(rule[2], function() return preferences[key] == true end, function()
+				preferences[key] = not preferences[key]
+				self:LayoutBackpackCategories()
+			end)
+		end
+		for _, rule in ipairs(junkRules) do
+			local key = rule[1]
+			local label = rule[2]
+			if key ~= "poor" then
+				label = label .. (ru and " ниже порога" or " below threshold")
+			end
+			menu:CreateCheckbox(label, function() return preferences[key] end, function()
+				preferences[key] = not preferences[key]
+				self:LayoutBackpackCategories()
+			end)
+		end
+		menu:CreateButton((ru and "Порог уровня предмета: %d" or "Item level threshold: %d"):format(preferences.level), function()
+			StaticPopup_Show("BOREALUI_BAG_JUNK_LEVEL")
+		end)
+	end)
+end
+
 function Stuffing:CreateBagFrame(w)
 	local n = "StuffingFrame"..w
 	local f = CreateFrame("Frame", n, UIParent)
@@ -823,10 +1098,11 @@ function Stuffing:CreateBagFrame(w)
 		f:SetFrameStrata("HIGH")
 		f:SetFrameLevel(10)
 		f:RegisterForDrag("LeftButton")
+		local dragFromBackground = w == "Bags" and C.bag.categories
 		f:SetScript("OnDragStart", function(self)
-			if IsAltKeyDown() or IsShiftKeyDown() then
+			if dragFromBackground or IsAltKeyDown() or IsShiftKeyDown() then
 				self:StartMoving()
-				DragFunction(self, true)
+				if not dragFromBackground then DragFunction(self, true) end
 				f.moved = true
 			end
 		end)
@@ -834,7 +1110,7 @@ function Stuffing:CreateBagFrame(w)
 		f:SetScript("OnDragStop", function(self)
 			if f.moved then	-- prevent false register without modifier key
 				self:StopMovingOrSizing()
-				DragFunction(self, false)
+				if not dragFromBackground then DragFunction(self, false) end
 				local ap, p, rp, x, y = f:GetPoint()
 				if not p then p = UIParent end
 				local positionTable = T.CurrentProfile()
@@ -854,6 +1130,8 @@ function Stuffing:CreateBagFrame(w)
 				f:SetUserPlaced(false)
 				local positionTable = T.CurrentProfile()
 				positionTable[f:GetName()] = nil
+			elseif w == "Bags" and C.bag.categories and button == "RightButton" then
+				Stuffing:OpenBagJunkMenu(f)
 			end
 		end)
 
@@ -877,12 +1155,12 @@ function Stuffing:CreateBagFrame(w)
 
 	if w == "Bank" or w == "Warband" then
 		-- Switch layout button
-		f.b_switch = CreateFrame("Button", "StuffingSwitchButton"..w, f)
+		f.b_switch = CreateFrame("Button", "StuffingSwitchButton"..w, f, T.blizzardStyle and "UIPanelButtonTemplate" or nil)
 		f.b_switch:SetSize(95, 20)
 		f.b_switch:SetPoint("TOPLEFT", 10, -4)
 		f.b_switch:RegisterForClicks("AnyUp")
-		f.b_switch:SkinButton()
-		f.b_switch:FontString("text", C.font.bags_font, C.font.bags_font_size, C.font.bags_font_style)
+		if not T.blizzardStyle then f.b_switch:SkinButton() end
+		f.b_switch:FontString("text", bagFont, bagFontSize, bagFontStyle)
 		f.b_switch.text:SetPoint("CENTER")
 		f.b_switch.text:SetText(w == "Bank" and ACCOUNT_BANK_PANEL_TITLE or BANK)
 		f.b_switch:SetWidth(f.b_switch.text:GetWidth() + 15)
@@ -892,31 +1170,31 @@ function Stuffing:CreateBagFrame(w)
 			f.b_switch:SetScript("OnClick", function()
 				self.warbandFrame:Show()
 				self.bankFrame:Hide()
-				if bag_bars == 1 then
+				BankFrame.BankPanel:SetBankType(Enum.BankType.Account or 2)
+				if C.bag.categories or bag_bars == 1 then
 					Stuffing:Layout("warband")
 				end
-				BankFrame.BankPanel:SetBankType(Enum.BankType.Account or 2)
 				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
 			end)
 		else
 			f.b_switch:SetScript("OnClick", function()
 				self.bankFrame:Show()
 				self.warbandFrame:Hide()
-				if bag_bars == 1 then
+				BankFrame.BankPanel:SetBankType(Enum.BankType.Character or 0)
+				if C.bag.categories or bag_bars == 1 then
 					Stuffing:Layout("bank")
 				end
-				BankFrame.BankPanel:SetBankType(Enum.BankType.Character or 0)
 				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
 			end)
 		end
 
 		-- Deposit button
-		f.b_deposit = CreateFrame("Button", nil, f)
+		f.b_deposit = CreateFrame("Button", nil, f, T.blizzardStyle and "UIPanelButtonTemplate" or nil)
 		f.b_deposit:SetSize(170, 20)
 		f.b_deposit:SetPoint("TOPLEFT", f.b_switch, "TOPRIGHT", 3, 0)
 		f.b_deposit:RegisterForClicks("AnyUp")
-		f.b_deposit:SkinButton()
-		f.b_deposit:FontString("text", C.font.bags_font, C.font.bags_font_size, C.font.bags_font_style)
+		if not T.blizzardStyle then f.b_deposit:SkinButton() end
+		f.b_deposit:FontString("text", bagFont, bagFontSize, bagFontStyle)
 		f.b_deposit.text:SetShadowOffset(C.font.bags_font_shadow and 1 or 0, C.font.bags_font_shadow and -1 or 0)
 		f.b_deposit.text:SetTextColor(1, 1, 1)
 		f.b_deposit.text:SetText(w == "Bank" and CHARACTER_BANK_DEPOSIT_BUTTON_LABEL or ACCOUNT_BANK_DEPOSIT_BUTTON_LABEL)
@@ -954,14 +1232,15 @@ function Stuffing:CreateBagFrame(w)
 			end)
 		end
 
-		-- Tab
-		for i = 1, 2 do
+		-- The grid uses two pages. The category view combines the bank tabs.
+		local pageCount = C.bag.categories and 0 or 2
+		for i = 1, pageCount do
 			f.tab = CreateFrame("Button", n.."Tab"..i, f, "")
-			f.tab:SetSize(17 + C.font.bags_font_size, 17 + C.font.bags_font_size)
+			f.tab:SetSize(17 + bagFontSize, 17 + bagFontSize)
 			f.tab:SetTemplate("Overlay")
 			f.tab:EnableMouse(true)
 			f.tab.text = f.tab:CreateFontString(nil, "ARTWORK")
-			f.tab.text:SetFont(C.font.bags_font, C.font.bags_font_size, C.font.bags_font_style)
+			f.tab.text:SetFont(bagFont, bagFontSize, bagFontStyle)
 			f.tab.text:SetPoint("CENTER", 1, 0)
 			f.tab.text:SetTextColor(1, 1, 1)
 			if i == 1 then
@@ -1030,11 +1309,15 @@ function Stuffing:CreateBagFrame(w)
 	if w == "Warband" then
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", _G["StuffingFrameBank"], "TOPLEFT", 0, 0)
-		T.SkinIconSelectionFrame(BankPanel.TabSettingsMenu)
+		if not T.blizzardStyle then T.SkinIconSelectionFrame(BankPanel.TabSettingsMenu) end
 
 		-- Gold ammount
 		local goldText = f:CreateFontString(nil, "ARTWORK")
-		goldText:SetFont(C.font.stats_font, C.font.stats_font_size, C.font.stats_font_style)
+		if T.blizzardStyle then
+			goldText:SetFont(bagFont, bagFontSize, bagFontStyle)
+		else
+			goldText:SetFont(C.font.stats_font, C.font.stats_font_size, C.font.stats_font_style)
+		end
 		goldText:SetShadowOffset(C.font.stats_font_shadow and 1 or 0, C.font.stats_font_shadow and -1 or 0)
 		goldText:SetPoint("RIGHT", f, "TOPRIGHT", -25, -13)
 		goldText:SetText(T.FormatGold(5, C_Bank.FetchDepositedMoney(Enum.BankType.Account) or 0))
@@ -1069,7 +1352,7 @@ function Stuffing:CreateBagFrame(w)
 
 	-- Close button
 	f.b_close = CreateFrame("Button", "StuffingCloseButton"..w, f, "UIPanelCloseButton")
-	T.SkinCloseButton(f.b_close, nil, nil, true)
+	if not T.blizzardStyle then T.SkinCloseButton(f.b_close, nil, nil, true) end
 	f.b_close:SetSize(15, 15)
 	f.b_close:RegisterForClicks("AnyUp")
 	f.b_close:SetScript("OnClick", function(self, btn)
@@ -1128,18 +1411,6 @@ function Stuffing:InitBank()
 	hooksecurefunc(BankFrame.BankPanel, "RefreshBankTabs", function(self)
 		if not self.purchasedBankTabData then return end
 
-		if not BankFrame.BankPanel.purchasedBankTabData[4] then -- only first 3 bags exist
-			local data = BankFrame.BankPanel.purchasedBankTabData[1]
-			if data then
-				if data.bankType == 0 then
-					StuffingFrameBankTab1:Hide()
-					StuffingFrameBankTab2:Hide()
-				else
-					StuffingFrameWarbandTab1:Hide()
-					StuffingFrameWarbandTab2:Hide()
-				end
-			end
-		end
 
 		for _, data in pairs(self.purchasedBankTabData) do
 			if data.ID >= 12 then
@@ -1167,7 +1438,10 @@ function Stuffing:InitBags()
 
 	local f = self:CreateBagFrame("Bags")
 	f:SetScript("OnShow", Stuffing_OnShow)
-	f:SetScript("OnHide", Stuffing_OnHide)
+	f:SetScript("OnHide", function(frame)
+		if frame.moved then frame:GetScript("OnDragStop")(frame) end
+		Stuffing_OnHide()
+	end)
 
 	-- Search editbox (tekKonfigAboutPanel.lua)
 	local editbox = CreateFrame("EditBox", nil, f)
@@ -1185,15 +1459,21 @@ function Stuffing:InitBags()
 	local clearFocus = function(self)
 		self:HighlightText(0, 0)
 		self:ClearFocus()
+		if C.bag.categories then f.detail:SetShown(self:GetText() == "") end
 	end
 
 	local gainFocus = function(self)
 		self:HighlightText()
+		if C.bag.categories then f.detail:Hide() end
 	end
 
 	local updateSearch = function(self, t)
 		if t == true then
-			Stuffing:SearchUpdate(self:GetText())
+			local text = self:GetText()
+			if C.bag.categories then
+				f.detail:SetShown(text == "" and not self:HasFocus())
+			end
+			Stuffing:SearchUpdate(text)
 		end
 	end
 
@@ -1205,59 +1485,72 @@ function Stuffing:InitBags()
 
 	local detail = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
 	detail:SetPoint("TOPLEFT", f, 12, -8)
-	detail:SetPoint("RIGHT", f, -150, -8)
+	if C.bag.categories then
+		detail:ClearAllPoints()
+		detail:SetPoint("LEFT", editbox, 6, 0)
+		detail:SetPoint("RIGHT", editbox, -6, 0)
+		detail:SetTextColor(0.68, 0.76, 0.83)
+		editbox:SetPoint("TOPLEFT", f, 120, -5)
+		editbox:SetHeight(20)
+		editbox:SetTextInsets(6, 6, 0, 0)
+		editbox:Show()
+	else
+		detail:SetPoint("RIGHT", f, -150, -8)
+		editbox:SetAllPoints(detail)
+	end
 	detail:SetHeight(13)
 	detail:SetShadowColor(0, 0, 0, 0)
 	detail:SetJustifyH("LEFT")
-	detail:SetText("|cff9999ff"..SEARCH.."|r")
-	editbox:SetAllPoints(detail)
+	detail:SetText(C.bag.categories and SEARCH or "|cff9999ff"..SEARCH.."|r")
 
-	local buttons = {}
-	local filterTable = {
-		[1] = {3566860, C_Item.GetItemClassInfo(0)},	-- Consumable
-		[2] = {135280, C_Item.GetItemClassInfo(2)},		-- Weapon
-		[3] = {132341, C_Item.GetItemClassInfo(4)},		-- Armor
-		[4] = {132281, C_Item.GetItemClassInfo(7)},		-- Tradeskill
-		[5] = {236667, ITEM_BIND_QUEST},				-- Quest
-		[6] = {133784, ITEM_BIND_ON_EQUIP},				-- BoE
-	}
-	for i = 1, #filterTable do
-		local button = CreateFrame("Button", "BagsFilterButton"..i, C.bag.filter and f or editbox)
-		button:SetSize(25, 25)
-		button:SetTemplate("Overlay")
-		button:EnableMouse(true)
-		button:RegisterForClicks("AnyUp")
-		if i == 1 then
-			button:SetPoint("TOPRIGHT", f, "TOPLEFT", -1, 0)
-		else
-			button:SetPoint("TOP", buttons[i-1], "BOTTOM", 0, -1)
-		end
-		buttons[i] = button
-		local icon, text = unpack(filterTable[i])
-		button.Icon = button:CreateTexture(nil, "OVERLAY")
-		button.Icon:SetTexture(icon)
-		button.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-		button.Icon:SetPoint("TOPLEFT", button, 2, -2)
-		button.Icon:SetPoint("BOTTOMRIGHT", button, -2, 2)
-		button:SetScript("OnClick", function()
-			if editbox:GetText() == text then
-				Stuffing:SearchReset()
+	if not C.bag.categories then
+		local buttons = {}
+		local filterTable = {
+			[1] = {3566860, C_Item.GetItemClassInfo(0)},	-- Consumable
+			[2] = {135280, C_Item.GetItemClassInfo(2)},		-- Weapon
+			[3] = {132341, C_Item.GetItemClassInfo(4)},		-- Armor
+			[4] = {132281, C_Item.GetItemClassInfo(7)},		-- Tradeskill
+			[5] = {236667, ITEM_BIND_QUEST},				-- Quest
+			[6] = {133784, ITEM_BIND_ON_EQUIP},				-- BoE
+		}
+		for i = 1, #filterTable do
+			local button = CreateFrame("Button", "BagsFilterButton"..i, C.bag.filter and f or editbox)
+			button:SetSize(25, 25)
+			button:SetTemplate("Overlay")
+			button:EnableMouse(true)
+			button:RegisterForClicks("AnyUp")
+			if i == 1 then
+				button:SetPoint("TOPRIGHT", f, "TOPLEFT", -1, 0)
 			else
-				detail:Hide()
-				editbox:Show()
-				editbox:SetText(text)
-				Stuffing:SearchUpdate(text)
+				button:SetPoint("TOP", buttons[i-1], "BOTTOM", 0, -1)
 			end
-		end)
+			buttons[i] = button
+			local icon, text = unpack(filterTable[i])
+			button.Icon = button:CreateTexture(nil, "OVERLAY")
+			button.Icon:SetTexture(icon)
+			button.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+			button.Icon:SetPoint("TOPLEFT", button, 2, -2)
+			button.Icon:SetPoint("BOTTOMRIGHT", button, -2, 2)
+			button:SetScript("OnClick", function()
+				if editbox:GetText() == text then
+					Stuffing:SearchReset()
+				else
+					detail:Hide()
+					editbox:Show()
+					editbox:SetText(text)
+					Stuffing:SearchUpdate(text)
+				end
+			end)
 
-		local tooltip_show = function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT", -5, 5)
-			GameTooltip:ClearLines()
-			GameTooltip:SetText(text)
+			local tooltip_show = function(self)
+				GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT", -5, 5)
+				GameTooltip:ClearLines()
+				GameTooltip:SetText(text)
+			end
+
+			button:SetScript("OnEnter", tooltip_show)
+			button:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		end
-
-		button:SetScript("OnEnter", tooltip_show)
-		button:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
 
 	local button = CreateFrame("Button", nil, f)
@@ -1287,6 +1580,21 @@ function Stuffing:InitBags()
 	button:SetScript("OnEnter", tooltip_show)
 	button:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+	if C.bag.categories then
+		button:Hide()
+		local picker = self:CreateCategoryPicker(f, self, function() self:LayoutBackpackCategories() end)
+		picker:SetPoint("TOPLEFT", 10, -5)
+		f.BorealCategoryPicker = picker
+
+		local junkButton = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+		junkButton:SetPoint("TOPRIGHT", f, -32, -5)
+		junkButton:SetSize(118, 20)
+		junkButton:SetText(ru and "Правила мусора" or "Junk rules")
+		if not T.blizzardStyle then junkButton:SkinButton() end
+		junkButton:SetScript("OnClick", function(owner) Stuffing:OpenBagJunkMenu(owner) end)
+		editbox:SetPoint("TOPRIGHT", junkButton, "TOPLEFT", -7, 0)
+	end
+
 	f.editbox = editbox
 	f.detail = detail
 	f.button = button
@@ -1312,6 +1620,577 @@ local function TabOnClick(self, btn)
 			menu:OnOpenTabSettingsRequested(self:GetID())
 		end
 	end
+end
+
+-- Category layout inspired by ArkInventory (https://github.com/arkayenro/arkinventory).
+-- Categories group existing physical slots without sorting or moving the items.
+local function GetLegacyTokenTooltip(link)
+	local tooltip = C_TooltipInfo.GetHyperlink(link)
+	if not canaccessvalue(tooltip) or not tooltip or not canaccessvalue(tooltip.lines) or not tooltip.lines then return end
+	local classPrefix = ITEM_CLASSES_ALLOWED:match("^(.-)%%s")
+	local isSetToken, playerAllowed
+	for _, line in ipairs(tooltip.lines) do
+		local text = line.leftText
+		if canaccessvalue(text) and text then
+			text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+			if text:find("предмет из комплекта", 1, true) or text:find("class set item", 1, true) then
+				isSetToken = true
+			end
+			if classPrefix and classPrefix ~= "" and text:sub(1, #classPrefix) == classPrefix then
+				for label in text:sub(#classPrefix + 1):gmatch("[^,]+") do
+					label = label:match("^%s*(.-)%s*$")
+					for class, localized in pairs(LOCALIZED_CLASS_NAMES_MALE) do
+						local female = LOCALIZED_CLASS_NAMES_FEMALE[class]
+						if strcmputf8i(label, localized) == 0 or (female and strcmputf8i(label, female) == 0) then
+							playerAllowed = playerAllowed == true or class == T.class
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	return isSetToken, playerAllowed
+end
+
+function Stuffing:GetBackpackItemCategory(entry, item, preferences, currentExpansion)
+	local itemID = item.itemID
+	local _, _, _, equipLoc, _, class, subclass = C_Item.GetItemInfoInstant(itemID)
+	if not canaccessvalue(class) or not class then return OTHER end
+
+	local junkAllowed = not IsJunkException(preferences, itemID)
+	if junkAllowed and preferences.vendorRejected[itemID] then return VENDOR_REJECTED end
+	local classes = Enum.ItemClass
+	local misc = Enum.ItemMiscellaneousSubclass
+	if class == classes.Battlepet or (class == classes.Miscellaneous and canaccessvalue(subclass)
+		and (subclass == misc.CompanionPet or subclass == misc.Mount)) then
+		return COLLECTIONS
+	end
+
+	local gear = (class == classes.Weapon or class == classes.Armor) and canaccessvalue(equipLoc)
+		and equipLoc and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
+	if gear and not entry.guild then
+		local location = ItemLocation:CreateFromBagAndSlot(entry.bag, entry.slot)
+		local warbandGear = C_Item.IsBoundToAccountUntilEquip(location)
+		if canaccessvalue(warbandGear) and warbandGear then return WARBAND_GEAR end
+	end
+
+	local reagent = class == classes.Tradegoods or class == classes.Reagent
+	local oldConsumableRule = junkAllowed and class == classes.Consumable and preferences.oldConsumables
+	local possibleToken = class == classes.Miscellaneous or class == classes.Reagent
+	if reagent or oldConsumableRule or possibleToken then
+		local _, _, _, _, _, _, _, _, _, _, _, _, _, _, expansion, _, crafting = C_Item.GetItemInfo(itemID)
+		if canaccessvalue(expansion) then
+			if not expansion then
+				self.categoryItemsPending[itemID] = true
+				C_Item.RequestLoadItemDataByID(itemID)
+			elseif expansion < currentExpansion then
+				if possibleToken then
+					local contextToken = class == classes.Reagent and canaccessvalue(subclass)
+						and subclass == Enum.ItemReagentSubclass.ContextToken
+					local isSetToken, playerAllowed
+					if (not contextToken or preferences.otherClassTokens) and canaccessvalue(item.hyperlink) and item.hyperlink then
+						isSetToken, playerAllowed = GetLegacyTokenTooltip(item.hyperlink)
+					end
+					if contextToken or isSetToken then
+						if junkAllowed and (preferences.allLegacyTokens or (preferences.otherClassTokens and playerAllowed == false)) then
+							return JUNK
+						end
+						return OLD_GEAR_TOKENS
+					end
+				end
+				if oldConsumableRule then return JUNK end
+				if class == classes.Tradegoods or (canaccessvalue(crafting) and crafting) then return OLD_MATERIALS end
+			end
+		end
+	end
+
+	if junkAllowed and preferences.poor and canaccessvalue(item.quality) and item.quality == Enum.ItemQuality.Poor then
+		return JUNK
+	end
+	if junkAllowed and gear and ((class == classes.Weapon and preferences.weapon) or (class == classes.Armor and preferences.armor))
+		and canaccessvalue(item.hyperlink) and item.hyperlink then
+		local level = C_Item.GetDetailedItemLevelInfo(item.hyperlink)
+		if canaccessvalue(level) then
+			if level and level > 0 and level < preferences.level then return JUNK end
+			if not level then
+				self.categoryItemsPending[itemID] = true
+				C_Item.RequestLoadItemDataByID(itemID)
+			end
+		end
+	end
+	return class
+end
+
+local function GetJunkSaleItem(entry)
+	local item = C_Container.GetContainerItemInfo(entry.bag, entry.slot)
+	if canaccessvalue(item) and item and canaccessvalue(item.hyperlink) and item.hyperlink == entry.link
+		and canaccessvalue(item.itemID) and item.itemID and canaccessvalue(item.stackCount) and item.stackCount then
+		return item
+	end
+end
+
+function T.SellCategorizedJunk(isEnabled)
+	if not C.bag.categories or T.anotherBags then return false end
+
+	local self = Stuffing
+	local preferences = GetBagPreferences()
+	local expansion = LE_EXPANSION_MIDNIGHT or GetExpansionLevel()
+	local sale = {slots = {}, index = 1}
+	self.junkSale = sale
+	for _, bag in ipairs(BAGS_BACKPACK) do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local link = C_Container.GetContainerItemLink(bag, slot)
+			if canaccessvalue(link) and link then
+				tinsert(sale.slots, {bag = bag, slot = slot, link = link})
+			end
+		end
+	end
+
+	local function Ready(resume)
+		if self.junkSale ~= sale then return false end
+		if not C.automation.auto_sell_junk or not MerchantFrame or not MerchantFrame:IsShown() then
+			self.junkSale = nil
+			return false
+		end
+		if not isEnabled() or MerchantFrame.selectedTab ~= 1 or InCombatLockdown() or CursorHasItem() then
+			C_Timer.After(0.25, resume)
+			return false
+		end
+		return true
+	end
+
+	local function Finish()
+		self.junkSale = nil
+		self:LayoutBackpackCategories()
+	end
+
+	local function ProcessNext()
+		if not Ready(ProcessNext) then return end
+		local entry = sale.slots[sale.index]
+		while entry do
+			local item = GetJunkSaleItem(entry)
+			if item and canaccessvalue(item.isLocked) then
+				self.categoryItemsPending = self.categoryItemsPending or {}
+				local category = self:GetBackpackItemCategory(entry, item, preferences, expansion)
+				local price = category == JUNK and select(11, C_Item.GetItemInfo(entry.link))
+				if category == JUNK and ((canaccessvalue(item.hasNoValue) and item.hasNoValue)
+					or (canaccessvalue(price) and price == 0)) then
+					preferences.vendorRejected[item.itemID] = true
+				elseif category == JUNK and canaccessvalue(price) and price and price > 0 and not item.isLocked then
+					local itemID, count = item.itemID, item.stackCount
+					local deadline = GetTime() + 1.2
+					sale.waiting, sale.rejected = true, false
+					C_Container.UseContainerItem(entry.bag, entry.slot)
+					local function CheckSale()
+						if not Ready(CheckSale) then return end
+						local current = GetJunkSaleItem(entry)
+						if current and current.stackCount == count then
+							if sale.rejected then
+								preferences.vendorRejected[itemID] = true
+							elseif GetTime() < deadline then
+								C_Timer.After(0.1, CheckSale)
+								return
+							end
+						end
+						sale.waiting = false
+						sale.index = sale.index + 1
+						ProcessNext()
+					end
+					C_Timer.After(0.1, CheckSale)
+					return
+				elseif category == JUNK and canaccessvalue(price) and price and price > 0 then
+					entry.unlockDeadline = entry.unlockDeadline or (GetTime() + 1.2)
+					if GetTime() < entry.unlockDeadline then
+						C_Timer.After(0.1, ProcessNext)
+						return
+					end
+				elseif not entry.retried and (self.categoryItemsPending[item.itemID]
+					or (category == JUNK and canaccessvalue(price) and price == nil)) then
+					entry.retried = true
+					C_Item.RequestLoadItemDataByID(item.itemID)
+					C_Timer.After(0.25, ProcessNext)
+					return
+				end
+			end
+			sale.index = sale.index + 1
+			entry = sale.slots[sale.index]
+		end
+		Finish()
+	end
+
+	C_Timer.After(0, ProcessNext)
+	return true
+end
+
+function Stuffing:MERCHANT_CLOSED()
+	self.junkSale = nil
+end
+
+function Stuffing:UI_ERROR_MESSAGE(_, message)
+	local sale = self.junkSale
+	if sale and sale.waiting and canaccessvalue(message) and message
+		and (message == ERR_VENDOR_DOESNT_BUY or message == ERR_CANT_SELL_ITEM) then
+		sale.rejected = true
+	end
+end
+
+function Stuffing:CreateCategoryPicker(parent, view, refresh)
+	local picker = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+	picker:SetSize(103, 20)
+	picker:SetText(ru and "Категории" or "Categories")
+	if not T.blizzardStyle then picker:SkinButton() end
+	picker:SetScript("OnClick", function(owner)
+		MenuUtil.CreateContextMenu(owner, function(_, menu)
+			menu:SetScrollMode(380)
+			local function AddCategory(label, category)
+				menu:CreateRadio(label, function() return view.categoryFilter == category end, function()
+					view.categoryFilter = category
+					picker:SetText(category and (ru and "Категория ✓" or "Category ✓") or (ru and "Категории" or "Categories"))
+					refresh()
+				end)
+			end
+			AddCategory(ru and "Все категории" or "All categories")
+			if view ~= self then
+				menu:CreateCheckbox(L_BOREAL_BAG_FREE, function() return view.showEmpty end, function()
+					view.showEmpty = not view.showEmpty
+					refresh()
+				end)
+			end
+			for _, category in ipairs(view.bagPickerCategories or {}) do
+				AddCategory(BagCategoryName(category) or L_BOREAL_BAG_OTHER, category)
+			end
+		end)
+	end)
+	return picker
+end
+
+function Stuffing:LayoutCategories(frame, view, entries, readItem, columns, size, gap, top, showEmpty, refresh)
+	local other, free = OTHER, EMPTY
+	local preferences = GetBagPreferences()
+	local query = view.categoryQuery
+	local queryLength = query and strlenutf8(query)
+	local selectedCategory = view.categoryFilter
+	local filtering = query or selectedCategory
+	local availableCategories, categoryMatches = {}, {}
+	local currentExpansion = LE_EXPANSION_MIDNIGHT or GetExpansionLevel()
+	local categories, order = {}, {}
+	self.categoryItemsPending = self.categoryItemsPending or {}
+	for _, entry in ipairs(entries) do
+		local item = readItem(entry)
+		local classID = other
+		if canaccessvalue(item) then
+			if not item then
+				classID = free
+			elseif canaccessvalue(item.itemID) and item.itemID then
+				classID = self:GetBackpackItemCategory(entry, item, preferences, currentExpansion)
+			end
+		end
+		local visible = classID and not preferences.hidden[classID] and (classID ~= free or showEmpty)
+		if visible then availableCategories[classID] = true end
+		local include = visible and (not selectedCategory or selectedCategory == classID) and (classID ~= free or not query)
+		if include and query and categoryMatches[classID] == nil then
+			categoryMatches[classID] = BagNameMatches(BagCategoryName(classID), query, queryLength)
+		end
+		if include and query and not categoryMatches[classID] then
+			include = false
+			if canaccessvalue(item) and item then
+				local link, itemID = item.hyperlink, item.itemID
+				local name = canaccessvalue(link) and link and link:match("|h%[(.-)%]|h")
+				if not name and canaccessvalue(itemID) and itemID then
+					name = C_Item.GetItemNameByID(itemID)
+					if canaccessvalue(name) and not name then
+						self.categoryItemsPending[itemID] = true
+						C_Item.RequestLoadItemDataByID(itemID)
+					end
+				end
+				include = BagNameMatches(name, query, queryLength)
+			end
+		end
+		entry.categoryHidden = not include or (not filtering and preferences.collapsed[classID])
+		entry.frame:SetShown(not entry.categoryHidden)
+		if include then
+			if not categories[classID] then
+				categories[classID] = {}
+				tinsert(order, classID)
+			end
+			tinsert(categories[classID], entry)
+		end
+	end
+	local half = floor(columns / 2)
+	local function IsShort(category)
+		return category ~= JUNK and #categories[category] <= half - 1
+	end
+	table.sort(order, function(a, b)
+		if a == JUNK then return false end
+		if b == JUNK then return true end
+		local aShort, bShort = IsShort(a), IsShort(b)
+		if aShort ~= bShort then return aShort end
+		return a < b
+	end)
+	view.bagPickerCategories = {}
+	for category in pairs(availableCategories) do
+		tinsert(view.bagPickerCategories, category)
+	end
+	table.sort(view.bagPickerCategories)
+
+	local headers = frame.BorealCategoryHeaders or {}
+	frame.BorealCategoryHeaders = headers
+	local pitch, y = size + gap, top
+	local index = 1
+	while index <= #order do
+		local nextClass = order[index + 1]
+		local paired = nextClass and IsShort(order[index]) and IsShort(nextClass)
+		local count = paired and 2 or 1
+		local rowHeight = 16
+		for position = 0, count - 1 do
+			local classID = order[index + position]
+			local x = 10 + position * half * pitch
+			local rowColumns = paired and half or columns
+			local header = headers[index + position]
+			if not header then
+				header = CreateFrame("Button", nil, frame)
+				header:SetFrameLevel(25)
+				header:SetHeight(16)
+				header:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+				header.label = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+				header.label:SetPoint("LEFT")
+				header.label:SetPoint("RIGHT")
+				header.label:SetTextColor(0.60, 0.81, 0.93)
+				header.label:SetJustifyH("LEFT")
+				header.label:SetWordWrap(false)
+				header:SetScript("OnClick", function(button, mouseButton)
+					if mouseButton == "RightButton" then
+						self:OpenBagJunkMenu(button)
+					elseif not InCombatLockdown() then
+						preferences.collapsed[button.category] = not preferences.collapsed[button.category] or nil
+						self:LayoutBackpackCategories()
+					end
+				end)
+				headers[index + position] = header
+			end
+			header:ClearAllPoints()
+			header:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y)
+			local collapsed = not filtering and preferences.collapsed[classID]
+			local entries = categories[classID]
+			local name = BagCategoryName(classID) or L_BOREAL_BAG_OTHER
+			header.category = classID
+			header.label:SetText(("%s %s (%d)"):format(collapsed and "+" or "-", name, #entries))
+			local width = header.label:GetUnboundedStringWidth()
+			local maxWidth = rowColumns * pitch - gap
+			header:SetWidth(canaccessvalue(width) and math.min(maxWidth, math.max(1, width)) or maxWidth)
+			header:Show()
+
+			if not collapsed then
+				table.sort(entries, function(a, b)
+					if a.bag == b.bag then return a.slot < b.slot end
+					return a.bag < b.bag
+				end)
+				for index, entry in ipairs(entries) do
+					local slot = index - 1
+					entry.frame:ClearAllPoints()
+					entry.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", x + (slot % rowColumns) * pitch, -y - 16 - floor(slot / rowColumns) * pitch)
+				end
+				rowHeight = math.max(rowHeight, 16 + ceil(#entries / rowColumns) * pitch + 5)
+			end
+		end
+		y = y + rowHeight
+		index = index + count
+	end
+	for index = #order + 1, #headers do headers[index]:Hide() end
+	local noResults = #order == 0 and (filtering ~= nil or view ~= self)
+	frame.BorealBagNoResults:SetShown(noResults)
+	return y + (noResults and 25 or 0)
+end
+
+local function ReadContainerCategoryItem(entry)
+	return C_Container.GetContainerItemInfo(entry.bag, entry.slot)
+end
+
+function Stuffing:CreateBankCategoryView(parent, top, bottom, refresh)
+	local view = {showEmpty = true}
+	local scroll = CreateFrame("ScrollFrame", parent:GetName().."BorealCategoryScroll", parent, "UIPanelScrollFrameTemplate")
+	scroll:SetPoint("TOPLEFT", parent, 0, -top)
+	scroll:SetPoint("BOTTOMRIGHT", parent, -27, bottom)
+	local content = CreateFrame("Frame", nil, scroll)
+	content:SetSize(1, 1)
+	scroll:SetScrollChild(content)
+	view.scroll, view.content = scroll, content
+
+	local picker = self:CreateCategoryPicker(parent, view, refresh)
+	picker:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 10, 4)
+	view.picker = picker
+	local search = CreateFrame("EditBox", nil, parent, "SearchBoxTemplate")
+	search:SetAutoFocus(false)
+	search:SetHeight(20)
+	search:SetPoint("LEFT", picker, "RIGHT", 8, 0)
+	local junkButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+	junkButton:SetSize(118, 20)
+	junkButton:SetPoint("RIGHT", scroll, "TOPRIGHT", -1, 14)
+	junkButton:SetText(ru and "Правила мусора" or "Junk rules")
+	if not T.blizzardStyle then junkButton:SkinButton() end
+	junkButton:SetScript("OnClick", function(owner) self:OpenBagJunkMenu(owner) end)
+	view.junkButton = junkButton
+	search:SetPoint("RIGHT", junkButton, "LEFT", -7, 0)
+	search:HookScript("OnTextChanged", function(box)
+		local query = box:GetText():match("^%s*(.-)%s*$")
+		view.categoryQuery = query ~= "" and query or nil
+		scroll:SetVerticalScroll(0)
+		refresh()
+	end)
+	search:SetScript("OnEscapePressed", function(box)
+		box:SetText("")
+		box:ClearFocus()
+	end)
+	view.search = search
+
+	local message = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	message:SetPoint("TOPLEFT", 10, -8)
+	message:SetText(ru and "Ничего не найдено" or "No items found")
+	message:Hide()
+	content.BorealBagNoResults = message
+	return view
+end
+
+local function SetCategoryScrollHeight(view, height)
+	view.content:SetSize(math.max(1, view.scroll:GetWidth()), math.max(1, height))
+	view.scroll:UpdateScrollChildRect()
+	view.scroll:SetVerticalScroll(math.min(view.scroll:GetVerticalScroll(), view.scroll:GetVerticalScrollRange()))
+end
+
+function Stuffing:LayoutBankCategories(frame)
+	local view = frame and frame.categoryView
+	if not view or not frame:IsShown() or InCombatLockdown() then return end
+	local slots, free = 0, 0
+	for _, bag in ipairs(view.bags) do
+		slots = slots + math.max(self.bags_num[bag] or 0, 0)
+		free = free + (C_Container.GetContainerNumFreeSlots(bag) or 0)
+	end
+	local entries = {}
+	for _, entry in ipairs(self.buttons) do
+		if entry.bag >= view.bags[1] and entry.bag <= view.bags[#view.bags] then
+			if entry.slot <= (self.bags_num[entry.bag] or 0) then
+				tinsert(entries, entry)
+			else
+				entry.categoryHidden = true
+				entry.frame:Hide()
+			end
+		end
+	end
+	local height = self:LayoutCategories(view.content, view, entries, ReadContainerCategoryItem,
+		C.bag.bank_columns, C.bag.button_size, C.bag.button_space, 2, view.showEmpty, view.refresh)
+	view.space:SetText((ru and "Занято: %d/%d · Свободно: %d" or "Used: %d/%d · Free: %d"):format(slots - free, slots, free))
+	frame:SetHeight(math.max(132, math.min(540, UIParent:GetHeight() * 0.8, height + 85)))
+	SetCategoryScrollHeight(view, height)
+end
+
+local function ReadGuildCategoryItem(entry)
+	local link = GetGuildBankItemLink(entry.bag, entry.slot)
+	local texture, _, _, _, quality = GetGuildBankItemInfo(entry.bag, entry.slot)
+	if not canaccessvalue(link) or not canaccessvalue(texture) then return {} end
+	if not link then return texture and {} or nil end
+	local itemID = C_Item.GetItemInfoInstant(link)
+	return {itemID = itemID, hyperlink = link, quality = quality}
+end
+
+function Stuffing:LayoutGuildBankCategories()
+	local frame = GuildBankFrame
+	local view = self.guildCategoryView
+	if not view then return end
+	local active = frame:IsShown() and frame.mode == "bank" and frame.Columns[1]:IsShown()
+	view.scroll:SetShown(active)
+	view.picker:SetShown(active)
+	view.search:SetShown(active)
+	view.junkButton:SetShown(active)
+	if not active or InCombatLockdown() then return end
+	local tab = GetCurrentGuildBankTab()
+	if view.tab ~= tab then
+		view.tab = tab
+		view.scroll:SetVerticalScroll(0)
+		for _, entry in ipairs(view.entries) do entry.bag = tab end
+	end
+	local size = view.entries[1].frame:GetWidth()
+	local gap = C.bag.button_space
+	local columns = math.max(1, floor((view.scroll:GetWidth() - 18) / (size + gap)))
+	local height = self:LayoutCategories(view.content, view, view.entries, ReadGuildCategoryItem,
+		columns, size, gap, 2, view.showEmpty, view.refresh)
+	SetCategoryScrollHeight(view, height)
+end
+
+function Stuffing:InitGuildBankCategories()
+	local frame = GuildBankFrame
+	if not C.bag.categories or InCombatLockdown() or not frame or not frame.Columns or self.guildCategoryView then return end
+	local function Refresh() self:LayoutGuildBankCategories() end
+	local view = self:CreateBankCategoryView(frame, 84, 62, Refresh)
+	self.guildCategoryView = view
+	view.refresh = Refresh
+	view.entries = {}
+	for _, column in ipairs(frame.Columns) do
+		-- Keep the original slot buttons and their parent IDs for Blizzard's item actions.
+		column:SetParent(view.content)
+		if column.Background then column.Background:SetAlpha(0) end
+		for _, button in ipairs(column.Buttons) do
+			tinsert(view.entries, {slot = #view.entries + 1, frame = button, guild = true})
+		end
+	end
+	if GuildItemSearchBox then
+		GuildItemSearchBox:SetText("")
+		GuildItemSearchBox:Hide()
+	end
+	hooksecurefunc(frame, "Update", Refresh)
+	frame:HookScript("OnShow", Refresh)
+	Refresh()
+end
+
+function Stuffing:LayoutBackpackCategories()
+	local frame = self.frame
+	if C.bag.categories and frame and frame:IsShown() and frame.BorealBagSpace and not InCombatLockdown() then
+		local entries = {}
+		for _, entry in ipairs(self.buttons) do
+			if entry.bag <= 5 and entry.slot <= (self.bags_num[entry.bag] or 0) then
+				tinsert(entries, entry)
+			end
+		end
+		local height = self:LayoutCategories(frame, self, entries, ReadContainerCategoryItem,
+			C.bag.bag_columns, C.bag.button_size, C.bag.button_space, 30, GetBagPreferences().showEmpty,
+			function() self:LayoutBackpackCategories() end)
+		frame:SetHeight(height + self:UpdateBagCategoryFooter())
+	end
+	self:LayoutBankCategories(self.bankFrame)
+	self:LayoutBankCategories(self.warbandFrame)
+	self:LayoutGuildBankCategories()
+end
+
+function Stuffing:UpdateBagCategoryFooter()
+	local frame = self.frame
+	local total, free, reagentTotal, reagentFree = T.GetBagSlotCounts(frame.bags_frame.freeCounts)
+	local bags = ru and "Сумки: %d/%d · Свободно: %d" or "Bags: %d/%d · Free: %d"
+	local reagents = ru and "Реагенты: %d/%d · Свободно: %d" or "Reagents: %d/%d · Free: %d"
+	frame.BorealBagSpace:SetText(bags:format(total - free, total, free) .. "\n" ..
+		reagents:format(reagentTotal - reagentFree, reagentTotal, reagentFree))
+
+	local currencies = {}
+	local index = 1
+	while true do
+		local currency = C_CurrencyInfo.GetBackpackCurrencyInfo(index)
+		if not canaccessvalue(currency) or not currency then break end
+		local icon, quantity = currency.iconFileID, currency.quantity
+		if canaccessvalue(icon) and canaccessvalue(quantity) and icon and quantity then
+			tinsert(currencies, ("|T%d:14:14|t %s"):format(icon, AbbreviateNumbers(quantity)))
+		end
+		index = index + 1
+	end
+	frame.BorealBagCurrencies:SetText(table.concat(currencies, "   "))
+	frame.BorealBagCurrencies:SetShown(#currencies > 0)
+	local gold = _G.LP_Gold
+	frame.BorealBagCurrencies:ClearAllPoints()
+	if gold and gold:GetParent() == frame then
+		frame.BorealBagCurrencies:SetPoint("LEFT", gold, "RIGHT", 12, 0)
+	else
+		frame.BorealBagCurrencies:SetPoint("LEFT", frame, "BOTTOMLEFT", 10, 17.5)
+	end
+	frame.BorealBagCurrencies:SetPoint("RIGHT", frame.BorealBagSpace, "LEFT", -10, 0)
+	return 39
 end
 
 function Stuffing:Layout(type)
@@ -1348,8 +2227,8 @@ function Stuffing:Layout(type)
 		f = self.frame
 		mult = 1
 
-		f.editbox:SetFont(C.media.normal_font, C.font.bags_font_size + 3, "")
-		f.detail:SetFont(C.font.bags_font, C.font.bags_font_size, C.font.bags_font_style)
+		f.editbox:SetFont(T.blizzardStyle and bagTextFont or C.media.normal_font, bagFontSize + 3, "")
+		f.detail:SetFont(bagFont, bagFontSize, bagFontStyle)
 		f.detail:SetShadowOffset(C.font.bags_font_shadow and 1 or 0, C.font.bags_font_shadow and -1 or 0)
 	end
 
@@ -1358,7 +2237,58 @@ function Stuffing:Layout(type)
 
 	-- Bag frame stuff
 	local fb = f.bags_frame
-	if bag_bars == 1 then
+	local grouped = not type and C.bag.categories
+	local bankGrouped = type and C.bag.categories
+	local slotParent = f
+	if bankGrouped then
+		bs = bsf
+		if not f.categoryView then
+			local function Refresh() self:LayoutBankCategories(f) end
+			local view = self:CreateBankCategoryView(f, 55, 24, Refresh)
+			view.bags, view.refresh = bsf, Refresh
+			view.space = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			view.space:SetPoint("BOTTOMLEFT", f, 10, 7)
+			f.categoryView = view
+		end
+		slotParent = f.categoryView.content
+	end
+	if type then
+		local bankType = f == self.bankFrame and Enum.BankType.Character or Enum.BankType.Account
+		fb.b_purchase:SetShown(C_Bank.CanPurchaseBankTab(bankType))
+	end
+	local statusIconSize, statusIconGap = 19, 3
+	if grouped then
+		local size, gap = statusIconSize, statusIconGap
+		fb:ClearAllPoints()
+		fb:SetPoint("BOTTOMRIGHT", f, -9, 8)
+		fb:SetFrameLevel(21)
+		fb:SetSize(6 * size + 5 * gap, size)
+		fb:Show()
+		if not fb.freeCounts then
+			fb.freeCounts = {}
+			local backpack = fb:CreateTexture(nil, "ARTWORK")
+			backpack:SetSize(size, size)
+			backpack:SetPoint("LEFT", 0, 0)
+			backpack:SetTexture(133633)
+			fb.backpack = backpack
+			local backpackCount = fb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			backpackCount:SetPoint("BOTTOMRIGHT", backpack, -1, 1)
+			fb.freeCounts[0] = backpackCount
+
+			f.BorealBagNoResults = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			f.BorealBagNoResults:SetPoint("TOPLEFT", f, 10, -32)
+			f.BorealBagNoResults:SetText(ru and "Ничего не найдено" or "No items found")
+			f.BorealBagNoResults:Hide()
+			f.BorealBagSpace = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			f.BorealBagSpace:SetPoint("BOTTOMRIGHT", fb, "BOTTOMLEFT", -10, -2)
+			f.BorealBagSpace:SetJustifyH("RIGHT")
+			f.BorealBagCurrencies = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			f.BorealBagCurrencies:SetFont(bagTextFont, 13, "")
+			f.BorealBagCurrencies:SetJustifyH("LEFT")
+			f.BorealBagCurrencies:SetWordWrap(false)
+		end
+		fb.backpack:SetSize(size, size)
+	elseif bag_bars == 1 or bankGrouped then
 		fb:SetClampedToScreen(1)
 		fb:SetTemplate("Transparent")
 
@@ -1368,46 +2298,51 @@ function Stuffing:Layout(type)
 		w = w + ((#bsf - mult) * bsize) + ((#bsf - 1 - mult) * C.bag.button_space)
 
 		fb:SetHeight(2 * 10 + bsize)
-		fb:SetWidth(w)
+		fb:SetWidth(bankGrouped and w + bsize + C.bag.button_space or w)
 		fb:Show()
 	else
 		fb:Hide()
 	end
 
-	local idx = 0
+	local idx = grouped and 1 or 0
 	for _, v in ipairs(bsf) do
 		if (not type and v <= 4) or (type and v ~= -1) then
-			local bsize = C.bag.button_size
-			local b = self:BagFrameSlotNew(fb, v)
-			local xoff = 10
-
-			xoff = xoff + (idx * bsize) + (idx * C.bag.button_space)
+			local bsize = grouped and statusIconSize or C.bag.button_size
+			local gap = grouped and statusIconGap or C.bag.button_space
+			local b, isNew = self:BagFrameSlotNew(fb, v)
+			local xoff = (grouped and 0 or 10) + idx * (bsize + gap)
 
 			b.frame:ClearAllPoints()
 			b.frame:SetPoint("LEFT", fb, "LEFT", xoff, 0)
 			b.frame:SetSize(bsize, bsize)
 
-			local btns = self.buttons
-			b.frame:HookScript("OnEnter", function()
-				local bag
-				if type then bag = v else bag = v + 1 end
+			if grouped and not fb.freeCounts[v + 1] then
+				local count = b.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+				count:SetPoint("BOTTOMRIGHT", -1, 1)
+				fb.freeCounts[v + 1] = count
+			end
 
-				for _, val in ipairs(btns) do
-					if val.bag == bag then
-						val.frame.searchOverlay:Hide()
-					else
-						val.frame.searchOverlay:Show()
+			if isNew then
+				local btns = self.buttons
+				local bag = type and v or v + 1
+				b.frame:HookScript("OnEnter", function()
+					for _, entry in ipairs(btns) do
+						entry.frame.searchOverlay:SetShown(entry.bag ~= bag)
 					end
-				end
-			end)
+				end)
+				b.frame:HookScript("OnLeave", function()
+					for _, entry in ipairs(btns) do
+						entry.frame.searchOverlay:Hide()
+					end
+				end)
+			end
 
-			b.frame:HookScript("OnLeave", function()
-				for _, btn in ipairs(btns) do
-					btn.frame.searchOverlay:Hide()
-				end
-			end)
-
-			b.frame:SetScript("OnClick", type and TabOnClick or nil)
+			if type then
+				b.frame:SetScript("OnClick", TabOnClick)
+			end
+			if bankGrouped then
+				b.frame:SetShown(C_Container.GetContainerNumSlots(v) > 0)
+			end
 
 			idx = idx + 1
 		end
@@ -1417,12 +2352,29 @@ function Stuffing:Layout(type)
 		local x = C_Container.GetContainerNumSlots(i)
 		if x > 0 then
 			if not self.bags[i] then
-				self.bags[i] = self:BagNew(i, f)
+				self.bags[i] = self:BagNew(i, slotParent)
 			end
 
 			slots = slots + C_Container.GetContainerNumSlots(i)
 		end
 		self.bags_num[i] = x
+	end
+	if not type then
+		for _, entry in ipairs(self.buttons) do
+			local capacity = self.bags_num[entry.bag]
+			if entry.bag >= 0 and entry.bag <= Enum.BagIndex.ReagentBag and capacity and entry.slot > capacity then
+				entry.frame:Hide()
+			end
+		end
+	end
+	if type and not bankGrouped then
+		local first, second = _G[f:GetName().."Tab1"], _G[f:GetName().."Tab2"]
+		local hasSecondPage = false
+		for i = 4, #bsf do
+			if C_Container.GetContainerNumSlots(bsf[i]) > 0 then hasSecondPage = true break end
+		end
+		first:SetShown(hasSecondPage)
+		second:SetShown(hasSecondPage)
 	end
 
 	rows = floor(slots / cols)
@@ -1430,15 +2382,25 @@ function Stuffing:Layout(type)
 		rows = rows + 1
 	end
 
-	f:SetWidth(cols * C.bag.button_size + (cols - 1) * C.bag.button_space + 10 * 2)
-	f:SetHeight(rows * C.bag.button_size + (rows - 1) * C.bag.button_space + off + 10 * 2)
+	local width = cols * C.bag.button_size + (cols - 1) * C.bag.button_space + 20
+	if bankGrouped then
+		f:SetWidth(math.max(width + 27, 365, f.b_switch:GetWidth() + f.b_deposit:GetWidth() + 118))
+		f:SetHeight(math.max(f:GetHeight(), 132))
+	elseif grouped then
+		f:SetWidth(math.max(width, 490))
+	else
+		f:SetWidth(width)
+	end
+	if not grouped and not bankGrouped then
+		f:SetHeight(rows * C.bag.button_size + (rows - 1) * C.bag.button_space + off + 10 * 2)
+	end
 
 	local idx = 0
 	for _, i in ipairs(bs) do
 		local bag_cnt = C_Container.GetContainerNumSlots(i)
 		local specialType = select(2, C_Container.GetContainerNumFreeSlots(i))
 		if bag_cnt > 0 then
-			self.bags[i] = self:BagNew(i, f)
+			self.bags[i] = self:BagNew(i, slotParent)
 			local bagType = self.bags[i].bagType
 
 			self.bags[i]:Show()
@@ -1457,8 +2419,14 @@ function Stuffing:Layout(type)
 				yoff = off + 10 + (y * C.bag.button_size) + ((y - 1) * C.bag.button_space)
 				yoff = yoff * -1
 
-				b.frame:ClearAllPoints()
-				b.frame:SetPoint("TOPLEFT", f, "TOPLEFT", xoff, yoff)
+				if not grouped and not bankGrouped then
+					b.frame:ClearAllPoints()
+					b.frame:SetPoint("TOPLEFT", f, "TOPLEFT", xoff, yoff)
+					if not type then b.frame:Show() end
+				elseif isnew then
+					b.categoryHidden = true
+					b.frame:Hide()
+				end
 				b.frame:SetSize(C.bag.button_size, C.bag.button_size)
 				b.frame.lock = false
 				b.frame:SetAlpha(1)
@@ -1493,6 +2461,11 @@ function Stuffing:Layout(type)
 				idx = idx + 1
 			end
 		end
+	end
+	if not type then
+		self:LayoutBackpackCategories()
+	elseif bankGrouped then
+		self:LayoutBankCategories(f)
 	end
 end
 
@@ -1817,26 +2790,41 @@ function Stuffing.Menu(self, level)
 	-- end
 	-- UIDropDownMenu_AddButton(info, level)
 
-	wipe(info)
-	info.text = L_BAG_SHOW_BAGS
-	info.checked = function()
-		return bag_bars == 1
+	if not C.bag.categories then
+		wipe(info)
+		info.text = L_BAG_SHOW_BAGS
+		info.checked = function()
+			return bag_bars == 1
+		end
+
+		info.func = function()
+			if bag_bars == 1 then
+				bag_bars = 0
+			else
+				bag_bars = 1
+			end
+			Stuffing:Layout()
+			if Stuffing.bankFrame and Stuffing.bankFrame:IsShown() then
+				Stuffing:Layout("bank")
+			elseif Stuffing.warbandFrame and Stuffing.warbandFrame:IsShown() then
+				Stuffing:Layout("warband")
+			end
+		end
+		UIDropDownMenu_AddButton(info, level)
 	end
 
-	info.func = function()
-		if bag_bars == 1 then
-			bag_bars = 0
-		else
-			bag_bars = 1
-		end
-		Stuffing:Layout()
-		if Stuffing.bankFrame and Stuffing.bankFrame:IsShown() then
-			Stuffing:Layout("bank")
-		elseif Stuffing.warbandFrame and Stuffing.warbandFrame:IsShown() then
-			Stuffing:Layout("warband")
-		end
+	for _, setting in ipairs({
+		{"auto_repair", L_STATS_AUTO_REPAIR},
+		{"auto_sell_junk", ru and "Автопродажа мусора" or "Auto-sell junk"},
+	}) do
+		local option = setting[1]
+		wipe(info)
+		info.text = setting[2]
+		info.checked = function() return C.automation[option] end
+		info.keepShownOnClick = true
+		info.func = function() T.SetMerchantAutomation(option, not C.automation[option]) end
+		UIDropDownMenu_AddButton(info, level)
 	end
-	UIDropDownMenu_AddButton(info, level)
 
 	wipe(info)
 	info.disabled = nil
@@ -1848,7 +2836,9 @@ function Stuffing.Menu(self, level)
 end
 
 function Stuffing:ADDON_LOADED(addon)
+	if addon == "Blizzard_GuildBankUI" then self:InitGuildBankCategories() end
 	if addon ~= "BorealUI" then return nil end
+	if C_AddOns.IsAddOnLoaded("Blizzard_GuildBankUI") then self:InitGuildBankCategories() end
 
 	self:RegisterEvent("BAG_UPDATE")
 	self:RegisterEvent("ITEM_LOCK_CHANGED")
@@ -1861,6 +2851,13 @@ function Stuffing:ADDON_LOADED(addon)
 	self:RegisterEvent("BAG_UPDATE_COOLDOWN")
 	self:RegisterEvent("BAG_CONTAINER_UPDATE")
 	self:RegisterEvent("BAG_UPDATE_DELAYED")
+	if C.bag.categories then
+		self:RegisterEvent("MERCHANT_CLOSED")
+		self:RegisterEvent("UI_ERROR_MESSAGE")
+		self:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
+	end
+	if C.bag.categories or C.bag.ilvl then self:RegisterEvent("GET_ITEM_INFO_RECEIVED") end
+	self:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 	self:InitBags()
 
@@ -1918,10 +2915,25 @@ end
 
 function Stuffing:BAG_UPDATE(id)
 	self:BagSlotUpdate(id)
-	UpdateTab(id) -- prevent changing tab
+	if not C.bag.categories then UpdateTab(id) end -- prevent changing grid page
 end
 
 function Stuffing:BAG_UPDATE_DELAYED()
+	if C.bag.categories then
+		local frame, bank = self.bankFrame, "bank"
+		if self.warbandFrame and self.warbandFrame:IsShown() then
+			frame, bank = self.warbandFrame, "warband"
+		end
+		if frame and frame:IsShown() and frame.categoryView then
+			for _, bag in ipairs(frame.categoryView.bags) do
+				if self.bags_num[bag] ~= C_Container.GetContainerNumSlots(bag) then
+					self:Layout(bank)
+					for _, bankBag in ipairs(frame.categoryView.bags) do self:BagSlotUpdate(bankBag) end
+					break
+				end
+			end
+		end
+	end
 	for _, i in ipairs(BAGS_BACKPACK) do
 		local numSlots = C_Container.GetContainerNumSlots(i)
 		if self.bags_num[i] and self.bags_num[i] ~= numSlots then
@@ -1929,6 +2941,39 @@ function Stuffing:BAG_UPDATE_DELAYED()
 			return
 		end
 	end
+	self:LayoutBackpackCategories()
+end
+
+function Stuffing:CURRENCY_DISPLAY_UPDATE()
+	self:LayoutBackpackCategories()
+end
+
+function Stuffing:GET_ITEM_INFO_RECEIVED(itemID, success)
+	if not canaccessvalue(itemID) or not itemID or not canaccessvalue(success) then return end
+	if self.itemLevelPending and self.itemLevelPending[itemID] then
+		C_Timer.After(0, function()
+			if success then
+				for _, entry in ipairs(self.buttons) do
+					local currentID = C_Container.GetContainerItemID(entry.bag, entry.slot)
+					if canaccessvalue(currentID) and currentID == itemID then self:SlotUpdate(entry) end
+				end
+			end
+			self.itemLevelPending[itemID] = nil
+		end)
+	end
+	if not success or not self.categoryItemsPending or not self.categoryItemsPending[itemID] then return end
+	self.categoryItemsPending[itemID] = nil
+	if self.categoryRefreshPending then return end
+	self.categoryRefreshPending = true
+	C_Timer.After(0, function()
+		self.categoryRefreshPending = nil
+		self:LayoutBackpackCategories()
+	end)
+end
+
+function Stuffing:PLAYER_REGEN_ENABLED()
+	self:InitGuildBankCategories()
+	self:LayoutBackpackCategories()
 end
 
 function Stuffing:ITEM_LOCK_CHANGED(bag, slot)
@@ -1960,8 +3005,12 @@ function Stuffing:BANKFRAME_OPENED()
 	end
 
 	-- Reset selected tab
-	Stuffing:ToggleSlots("bank", true)
-	Stuffing:ToggleSlots("warband", true)
+	if C.bag.categories then
+		self:LayoutBankCategories(self.bankFrame)
+	else
+		Stuffing:ToggleSlots("bank", true)
+		Stuffing:ToggleSlots("warband", true)
+	end
 
 	-- If open via Warband Bank Distance Inhibitor
 	if not C_Bank.CanViewBank(Enum.BankType.Character) and C_Bank.CanViewBank(Enum.BankType.Account) then
@@ -1970,6 +3019,9 @@ function Stuffing:BANKFRAME_OPENED()
 end
 
 function Stuffing:BANKFRAME_CLOSED()
+	if self.warbandFrame then
+		self.warbandFrame:Hide()
+	end
 	if self.bankFrame then
 		self.bankFrame:Hide()
 	end
@@ -1979,6 +3031,7 @@ end
 function Stuffing:PLAYER_INTERACTION_MANAGER_FRAME_SHOW(...)
 	local type = ...
 	if type == 10 then	-- Guild bank
+		self:InitGuildBankCategories()
 		Stuffing_Open()
 	elseif type == 40 then	-- ScrappingMachine
 		for i = 0, #BAGS_BACKPACK - 1 do
@@ -1997,7 +3050,7 @@ end
 function Stuffing:BAG_CLOSED(id)
 	local b = self.bags[id]
 	if b then
-		table.remove(self.bags, id)
+		self.bags[id] = nil
 		b:Hide()
 		table.insert(trashBag, #trashBag + 1, b)
 		self.bags_num[id] = -1
@@ -2050,7 +3103,7 @@ function Stuffing:BAG_CONTAINER_UPDATE()
 			end
 
 			local bag_tex = GetInventoryItemTexture("player", v.frame.ID)
-			_G[v.frame:GetName().."IconTexture"]:SetTexture(bag_tex)
+			v.icon:SetTexture(bag_tex or emptyBagSlotTexture)
 		end
 	end
 end

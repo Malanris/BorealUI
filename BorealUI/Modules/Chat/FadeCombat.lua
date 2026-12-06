@@ -1,4 +1,5 @@
 ﻿local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.chat.enable ~= true or C.chat.hide_combat ~= true then return end
 
 ----------------------------------------------------------------------------------------

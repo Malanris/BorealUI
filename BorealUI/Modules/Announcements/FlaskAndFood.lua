@@ -5,6 +5,7 @@ if C.announcements.flask_food ~= true then return end
 --	Checks the usage of flasks and food of your party/raid members(ffCheck by Silverwind)
 ----------------------------------------------------------------------------------------
 local noFood, noFlask, unitBuffs = {}, {}, {}
+local incomplete
 local foods = T.ReminderBuffs["Food"]
 local flasks = T.ReminderBuffs["Flask"]
 
@@ -13,7 +14,8 @@ local function scan(unit)
 	local i = 1
 	while true do
 		local name = UnitAura(unit, i, "HELPFUL")
-		if not name then return end
+		if not canaccessvalue(name) then return false end
+		if not name then return true end
 		unitBuffs[name] = true
 		i = i + 1
 	end
@@ -39,7 +41,10 @@ end
 
 local function checkUnit(unit)
 	local name = UnitName(unit)
-	scan(unit)
+	if not canaccessvalue(name) or not name or not scan(unit) then
+		incomplete = true
+		return
+	end
 	if not checkFood() then
 		noFood[#noFood + 1] = name
 	end
@@ -59,6 +64,7 @@ local function run()
 
 	table.wipe(noFood)
 	table.wipe(noFlask)
+	incomplete = false
 
 	if UnitInRaid("player") then
 		checkType = "raid"
@@ -102,7 +108,9 @@ local function run()
 		end
 	end
 
-	if #noFood == 0 and #noFlask == 0 then
+	if incomplete then
+		print(L_ANNOUNCE_FF_UNAVAILABLE)
+	elseif #noFood == 0 and #noFlask == 0 then
 		if C.announcements.flask_food_raid then
 			T.SendChatMessage(L_ANNOUNCE_FF_ALLBUFFED, T.CheckChat())
 		else

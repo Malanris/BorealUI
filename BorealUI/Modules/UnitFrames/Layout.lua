@@ -1,4 +1,5 @@
 local T, C, L = unpack(BorealUI)
+if T.blizzardStyle then return end
 if C.unitframe.enable ~= true then return end
 
 ----------------------------------------------------------------------------------------
@@ -1028,10 +1029,10 @@ local function Shared(self, unit)
 
 			self.Castbar.Text = T.SetFontString(self.Castbar, C.font.unit_frames_font, C.font.unit_frames_font_size, C.font.unit_frames_font_style)
 			self.Castbar.Text:SetPoint("LEFT", self.Castbar, "LEFT", 2, 0)
+			self.Castbar.Text:SetPoint("RIGHT", self.Castbar.Delay, "LEFT", -3, 0)
 			self.Castbar.Text:SetTextColor(1, 1, 1)
 			self.Castbar.Text:SetJustifyH("LEFT")
 			self.Castbar.Text:SetWordWrap(false)
-			self.Castbar.Text:SetWidth(self.Castbar:GetWidth() - 50)
 
 			if (C.unitframe.castbar_icon and (unit == "player" or unit == "target")) or unit == "arena" or unit == "boss" then
 				self.Castbar.Button = CreateFrame("Frame", nil, self.Castbar)
@@ -1103,7 +1104,6 @@ local function Shared(self, unit)
 				self.Castbar.Text:SetTextColor(1, 1, 1)
 				self.Castbar.Text:SetJustifyH("LEFT")
 				self.Castbar.Text:SetWordWrap(false)
-				self.Castbar.Text:SetWidth(self.Castbar:GetWidth() - 50)
 
 				self.Castbar.Button:SetSize(self.Castbar:GetHeight() + 30, self.Castbar:GetHeight() + 30)
 
@@ -1116,6 +1116,7 @@ local function Shared(self, unit)
 				self.Castbar.Delay = T.SetFontString(self.Castbar, C.font.unit_frames_font, C.font.unit_frames_font_size, C.font.unit_frames_font_style)
 				self.Castbar.Delay:SetPoint("RIGHT", self.Castbar.Time, "LEFT", -2, 0)
 				self.Castbar.Delay:SetTextColor(0.7, 0.3, 0.3)
+				self.Castbar.Text:SetPoint("RIGHT", self.Castbar.Delay, "LEFT", -3, 0)
 			end
 		end
 	end
