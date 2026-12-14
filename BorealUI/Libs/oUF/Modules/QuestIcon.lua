@@ -119,7 +119,7 @@ local function Update(self, event, arg1)
 		end
 	end
 
-	if not C.nameplate.quests and isQuestUnit ~= nil then return end
+	if not C.nameplate.quests and isQuestUnit == true then return end
 
 	local QuestList = GetQuests(unit)
 	if not QuestList then return end
@@ -131,15 +131,16 @@ local function Update(self, event, arg1)
 		local isPercent = quest.isPercent
 
 		if isPercent or objectiveCount > 0 then
-			if C.nameplate.quest_border and isQuestUnit == nil and objectiveCount > 0 then
+			if C.nameplate.quest_border and objectiveCount > 0 and (isQuestUnit == nil or isPercent) then
 				element.Border:Show()
 			end
 			if C.nameplate.quests then
 				element:Show()
-				element.Text:SetText(objectiveCount)
 				if isPercent then
+					element.Text:SetFormattedText("%d%%", objectiveCount)
 					element.Text:SetTextColor(0.2, 1, 1)
 				else
+					element.Text:SetText(objectiveCount)
 					element.Text:SetTextColor(1, 0.82, 0)
 				end
 				local icon = quest.itemTexture
@@ -152,10 +153,6 @@ local function Update(self, event, arg1)
 				element.Item:SetShown(icon ~= nil)
 			end
 		end
-	end
-
-	if element:IsShown() then
-		self.Level:SetAlpha(0)
 	end
 
 	if element.PostUpdate then

@@ -212,7 +212,11 @@ local function Stuffing_OnShow()
 	PlaySound(SOUNDKIT.IG_BACKPACK_OPEN)
 end
 
+local nativeBankActive
+local nativeBankScale, nativeBankAlpha
+
 local function StuffingBank_OnHide() -- close bank frame
+	if nativeBankActive then return end
 	if Stuffing.warbandFrame and Stuffing.warbandFrame:IsShown() then return end	-- fallback when switch layout
 	C_Bank.CloseBankFrame()
 	if Stuffing.frame:IsShown() then
@@ -222,6 +226,7 @@ local function StuffingBank_OnHide() -- close bank frame
 end
 
 local function StuffingWarband_OnHide() -- close account warband frame
+	if nativeBankActive then return end
 	if Stuffing.bankFrame and Stuffing.bankFrame:IsShown() then return end	-- fallback when switch layout
 	C_Bank.CloseBankFrame()
 	if Stuffing.frame:IsShown() then
@@ -313,10 +318,7 @@ function Stuffing:SlotUpdate(b)
 		b.frame:SetBackdropBorderColor(unpack(C.media.border_color))
 	end
 
-	if b.cooldown and StuffingFrameBags and StuffingFrameBags:IsShown() then
-		local start, duration, enable = C_Container.GetContainerItemCooldown(b.bag, b.slot)
-		CooldownFrame_Set(b.cooldown, start, duration, enable)
-	end
+	self:UpdateCooldowns(b)
 
 	if C.bag.ilvl == true then
 		b.frame.text:SetText("")
@@ -482,7 +484,9 @@ end
 function Stuffing:UpdateCooldowns(b)
 	if b.cooldown and StuffingFrameBags and StuffingFrameBags:IsShown() then
 		local start, duration, enable = C_Container.GetContainerItemCooldown(b.bag, b.slot)
-		CooldownFrame_Set(b.cooldown, start, duration, enable)
+		if canaccessvalue(start) and canaccessvalue(duration) and canaccessvalue(enable) then
+			CooldownFrame_Set(b.cooldown, start, duration, enable)
+		end
 	end
 end
 
@@ -1280,12 +1284,18 @@ function Stuffing:CreateBagFrame(w)
 		end
 
 		-- Buy button
-		fb.b_purchase = CreateFrame("ItemButton", "StuffingPurchaseButton"..w, fb, "InsecureActionButtonTemplate")
+		fb.b_purchase = CreateFrame("ItemButton", "StuffingPurchaseButton"..w, fb)
 		fb.b_purchase:SetFrameLevel(15)
 		Mixin(fb.b_purchase, BackdropTemplateMixin)
-		fb.b_purchase:RegisterForClicks("AnyUp", "AnyDown")
-		fb.b_purchase:SetAttribute("type", "click")
-		fb.b_purchase:SetAttribute("clickbutton", _G.BankFrame.BankPanel.PurchasePrompt.TabCostFrame.PurchaseButton)
+		fb.b_purchase:RegisterForClicks("LeftButtonUp")
+		fb.b_purchase:SetScript("OnClick", function()
+			if InCombatLockdown() or not BankFrame:IsShown() then return end
+			nativeBankActive = true
+			BankFrame:SetScale(nativeBankScale)
+			BankFrame:SetAlpha(nativeBankAlpha)
+			Stuffing.bankFrame:Hide()
+			Stuffing.warbandFrame:Hide()
+		end)
 
 		fb.b_purchase:SetSize(C.bag.button_size, C.bag.button_size)
 		fb.b_purchase:SetPoint("RIGHT", fb, "RIGHT", -10, 0)
@@ -2144,17 +2154,26 @@ end
 
 function Stuffing:LayoutBackpackCategories()
 	local frame = self.frame
-	if C.bag.categories and frame and frame:IsShown() and frame.BorealBagSpace and not InCombatLockdown() then
+	if C.bag.categories and frame and frame:IsShown() and frame.BorealBagSpace then
+		local footerHeight = self:UpdateBagCategoryFooter()
+		local inCombat = InCombatLockdown()
+		local canLayout = not inCombat or not frame:IsProtected()
 		local entries = {}
 		for _, entry in ipairs(self.buttons) do
 			if entry.bag <= 5 and entry.slot <= (self.bags_num[entry.bag] or 0) then
+				if inCombat and entry.frame:IsProtected() then
+					canLayout = false
+					break
+				end
 				tinsert(entries, entry)
 			end
 		end
-		local height = self:LayoutCategories(frame, self, entries, ReadContainerCategoryItem,
-			C.bag.bag_columns, C.bag.button_size, C.bag.button_space, 30, GetBagPreferences().showEmpty,
-			function() self:LayoutBackpackCategories() end)
-		frame:SetHeight(height + self:UpdateBagCategoryFooter())
+		if canLayout then
+			local height = self:LayoutCategories(frame, self, entries, ReadContainerCategoryItem,
+				C.bag.bag_columns, C.bag.button_size, C.bag.button_space, 30, GetBagPreferences().showEmpty,
+				function() self:LayoutBackpackCategories() end)
+			frame:SetHeight(height + footerHeight)
+		end
 	end
 	self:LayoutBankCategories(self.bankFrame)
 	self:LayoutBankCategories(self.warbandFrame)
@@ -2883,12 +2902,10 @@ function Stuffing:ADDON_LOADED(addon)
 		return count
 	end
 
-	-- Hide Blizzard Bank
-	BankFrame:UnregisterAllEvents()
+	-- Keep the native bank available for purchases that require a real click.
+	nativeBankScale, nativeBankAlpha = BankFrame:GetScale(), BankFrame:GetAlpha()
 	BankFrame:SetScale(0.0001)
 	BankFrame:SetAlpha(0)
-	BankFrame:ClearAllPoints()
-	BankFrame:SetPoint("TOPLEFT")
 end
 
 function Stuffing:PLAYER_ENTERING_WORLD()
@@ -3019,6 +3036,12 @@ function Stuffing:BANKFRAME_OPENED()
 end
 
 function Stuffing:BANKFRAME_CLOSED()
+	if nativeBankActive then
+		nativeBankActive = nil
+		BankFrame:SetScale(0.0001)
+		BankFrame:SetAlpha(0)
+		return
+	end
 	if self.warbandFrame then
 		self.warbandFrame:Hide()
 	end

@@ -285,8 +285,12 @@ Minimap.ZoomOut:Kill()
 Minimap:SetArchBlobRingScalar(0)
 Minimap:SetQuestBlobRingScalar(0)
 
--- Hide Zone Frame
-MinimapCluster.ZoneTextButton:Hide()
+-- Blizzard can show the zone button again when updating the minimap layout.
+local zoneTextButton = MinimapCluster.ZoneTextButton
+zoneTextButton:HookScript("OnShow", function(self)
+	self:Hide()
+end)
+zoneTextButton:Hide()
 
 AddonCompartmentFrame:Kill()
 
@@ -665,16 +669,6 @@ if C.minimap.on_top then
 			StuffingFrameBags:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -21, 20)
 		end
 
-		if TTMenuBackground then
-			TTMenuBackground:ClearAllPoints()
-			TTMenuBackground:SetPoint("TOPRIGHT", Minimap, "BOTTOMRIGHT", 2, -5)
-
-			TTOpenMenuBackground:ClearAllPoints()
-			TTOpenMenuBackground:SetPoint("TOP", Minimap, "BOTTOM", 0, -5)
-
-			TTMenuAddOnBackground:ClearAllPoints()
-			TTMenuAddOnBackground:SetPoint("TOP", TTMenuBackground, "TOP", 0, 0)
-		end
 	end)
 end
 

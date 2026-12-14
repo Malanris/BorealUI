@@ -55,6 +55,8 @@ L.general_hide_banner_desc = "Скрывает общий список добы�
 L.general_hide_talking_head = "Скрыть рамку говорящей головы"
 L.general_hide_lua_errors = "Скрывать Lua-ошибки и предупреждения"
 L.general_hide_lua_errors_desc = "Скрывает окно Lua-ошибок и предупреждение об их большом количестве."
+L.general_show_borealui_lua_errors = "Показывать Lua-ошибки BorealUI"
+L.general_show_borealui_lua_errors_desc = "Открывает окно ошибок для BorealUI и его настроек, даже если показ Lua-ошибок отключён."
 
 -- Media options
 L.media_border_color = "Цвет для окантовки"
@@ -471,7 +473,9 @@ L_GUI_GARRISON_ICON = "Иконка Фолианта омниума"
 L_GUI_MINIMAP_SIZE = "Размер миникарты"
 L_GUI_MINIMAP_HOLD_OPACITY = "Непрозрачность большой миникарты (%)"
 L_GUI_MINIMAP_HIDE_COMBAT = "Скрыть миникарту в бою"
-L_GUI_MINIMAP_TOGGLE_MENU = "Отображать меню над миникартой"
+L_GUI_MINIMAP_TOGGLE_MENU = "Показывать меню миникарты"
+L.minimap_toggle_menu_below = "Открывать меню под миникартой"
+L.minimap_toggle_menu_below_desc = "Если миникарта расположена вверху экрана, переносит кнопку и раскрывающийся список под карту."
 L.minimap_bg_map_stylization = "Стилизация карты полей боя"
 L.minimap_fog_of_war = "Убрать туман войны с глобальной карты"
 

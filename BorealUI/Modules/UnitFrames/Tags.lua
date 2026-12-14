@@ -119,7 +119,8 @@ oUF.Tags.Methods["NameplateLevel"] = function(unit)
 		level = UnitBattlePetLevel(unit)
 	end
 
-	if level == T.level and c == "normal" then return end
+	if not canaccessvalue(level) then return end
+	if level == T.level and canaccessvalue(c) and c == "normal" and UnitIsPlayer(unit) then return end
 	if level > 0 then
 		return level
 	else

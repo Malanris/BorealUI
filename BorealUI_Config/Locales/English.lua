@@ -52,6 +52,8 @@ L.general_hide_banner_desc = "Hides the group loot list after a boss defeat. You
 L.general_hide_talking_head = "Hide Talking Head Frame"
 L.general_hide_lua_errors = "Hide Lua errors and warnings"
 L.general_hide_lua_errors_desc = "Hides the Lua error window and the warning about too many Lua errors."
+L.general_show_borealui_lua_errors = "Keep showing BorealUI Lua errors"
+L.general_show_borealui_lua_errors_desc = "Opens the Lua error window for BorealUI and its settings when Lua error popups are hidden."
 
 -- Media options
 L.media_border_color = "Color for borders"
@@ -488,6 +490,8 @@ L_GUI_MINIMAP_SIZE = "Map size"
 L_GUI_MINIMAP_HOLD_OPACITY = "Large minimap opacity (%)"
 L_GUI_MINIMAP_HIDE_COMBAT = "Hide minimap in combat"
 L_GUI_MINIMAP_TOGGLE_MENU = "Show toggle menu"
+L.minimap_toggle_menu_below = "Open menu below the minimap"
+L.minimap_toggle_menu_below_desc = "Moves the button and dropdown below the minimap when the minimap is at the top of the screen."
 L.minimap_bg_map_stylization = "BG map stylization"
 L.minimap_fog_of_war = "Remove fog of war on World Map"
 

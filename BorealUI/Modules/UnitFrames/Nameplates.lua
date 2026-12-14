@@ -342,7 +342,7 @@ local function UpdateName(self)
 		else
 			self.Class.Icon:SetTexCoord(0, 0, 0, 0)
 			self.Class:Hide()
-			self.Level:SetPoint("RIGHT", self.Health, "LEFT", -2, 0)
+			self.Level:SetPoint("RIGHT", self.Health, "LEFT", -5, 0)
 		end
 	end
 
@@ -796,7 +796,7 @@ local function style(self, unit)
 	self.Level = self:CreateFontString(nil, "ARTWORK")
 	self.Level:SetFont(C.font.nameplates_font, C.font.nameplates_font_size, C.font.nameplates_font_style)
 	self.Level:SetShadowOffset(C.font.nameplates_font_shadow and 1 or 0, C.font.nameplates_font_shadow and -1 or 0)
-	self.Level:SetPoint("RIGHT", self.Health, "LEFT", -2, 0)
+	self.Level:SetPoint("RIGHT", self.Health, "LEFT", -5, 0)
 	self:Tag(self.Level, "[DiffColor][NameplateLevel][shortclassification]")
 
 	-- Cast Bar
@@ -902,7 +902,7 @@ local function style(self, unit)
 		self.QuestIcon.Border = border
 
 		self.QuestIcon.Text = self:CreateFontString(nil, "OVERLAY")
-		self.QuestIcon.Text:SetPoint("RIGHT", self.Health, "LEFT", -6, 0)
+		self.QuestIcon.Text:SetPoint("RIGHT", self.Level, "LEFT", -4, 0)
 		self.QuestIcon.Text:SetFont(C.font.nameplates_font, C.font.nameplates_font_size, C.font.nameplates_font_style)
 		self.QuestIcon.Text:SetShadowOffset(C.font.nameplates_font_shadow and 1 or 0, C.font.nameplates_font_shadow and -1 or 0)
 

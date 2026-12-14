@@ -5,6 +5,9 @@
 ----------------------------------------------------------------------------------------
 if C.automation.accept_invite == true then
 	local function CheckFriend(inviterGUID)
+		if not canaccessvalue(inviterGUID) or type(inviterGUID) ~= "string" or not inviterGUID:match("^Player%-%d+%-%x+$") then
+			return false
+		end
 		if C_BattleNet.GetAccountInfoByGUID(inviterGUID) or C_FriendList.IsFriend(inviterGUID) or IsGuildMember(inviterGUID) then
 			return true
 		end

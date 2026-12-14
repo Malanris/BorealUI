@@ -54,22 +54,22 @@ C["togglemainmenu"] = {
 	{
 		["text"] = "Test UI",
 		["function"] = function()
-			if C.raidcooldown.enable == true then
+			if C.raidcooldown.enable == true and type(SlashCmdList.RaidCD) == "function" then
 				SlashCmdList.RaidCD()
 			end
-			if C.enemycooldown.enable == true then
+			if C.enemycooldown.enable == true and type(SlashCmdList.EnemyCD) == "function" then
 				SlashCmdList.EnemyCD()
 			end
-			if C.pulsecooldown.enable == true then
+			if C.pulsecooldown.enable == true and type(SlashCmdList.PulseCD) == "function" then
 				SlashCmdList.PulseCD()
 			end
-			if C.unitframe.enable == true then
+			if C.unitframe.enable == true and type(SlashCmdList.TEST_UF) == "function" then
 				SlashCmdList.TEST_UF()
 			end
-			if C.loot.rolllootframe == true then
+			if C.loot.rolllootframe == true and type(SlashCmdList.TESTROLL) == "function" then
 				SlashCmdList.TESTROLL()
 			end
-			if C.threat.enable == true then
+			if C.threat.enable == true and type(SlashCmdList.alThreat) == "function" then
 				SlashCmdList.alThreat()
 			end
 			SlashCmdList.DBMTEST()
@@ -165,14 +165,14 @@ end
 local MenuBG = CreateFrame("Frame", "TTMenuBackground", UIParent)
 MenuBG:CreatePanel("Transparent", borderwidth(1), 1, "BOTTOMRIGHT", Minimap, "TOPRIGHT", 2, 3)
 MenuBG:SetFrameLevel(defaultframelevel)
-MenuBG:SetFrameStrata("MEDIUM")
+MenuBG:SetFrameStrata("DIALOG")
 MenuBG:EnableMouse(true)
 MenuBG:Hide()
 
 local AddonBG = CreateFrame("Frame", "TTMenuAddOnBackground", UIParent)
 AddonBG:CreatePanel("Transparent", borderwidth(1), 1, "BOTTOMRIGHT", MenuBG, "BOTTOMRIGHT", 0, 0)
 AddonBG:SetFrameLevel(defaultframelevel)
-AddonBG:SetFrameStrata("MEDIUM")
+AddonBG:SetFrameStrata("DIALOG")
 AddonBG:EnableMouse(true)
 AddonBG:Hide()
 
@@ -185,7 +185,7 @@ function ToggleMenu_Toggle()
 		TTMenuBackground:Hide()
 	else
 		TTMenuAddOnBackground:Show()
-		TTOpenMenuBackground:FadeOut()
+		if not C.minimap.on_top then TTOpenMenuBackground:FadeOut() end
 	end
 end
 
@@ -215,7 +215,7 @@ local function addMainMenuButtons(menuItems, menuName, menuBackground)
 			menuItems[index] = CreateFrame("Button", menuName..index, menuBackground)
 			menuItems[index]:CreatePanel("Overlay", buttonwidth(1), buttonheight(1), "BOTTOM", menuBackground, "BOTTOM", 0, buttonspacing(1))
 			menuItems[index]:SetFrameLevel(defaultframelevel + 1)
-			menuItems[index]:SetFrameStrata("MEDIUM")
+			menuItems[index]:SetFrameStrata("DIALOG")
 			if mainmenusize == 0 then
 				menuItems[index]:SetPoint("BOTTOMRIGHT", menuBackground, "BOTTOMRIGHT", buttonspacing(-1), buttonspacing(-1))
 			else
@@ -253,7 +253,7 @@ OpenMenuBG:CreatePanel("Overlay", borderwidth(1), buttonheight(1) / 1.3, "BOTTOM
 OpenMenuBG:EnableMouse(true)
 OpenMenuBG:RegisterForClicks("AnyUp")
 OpenMenuBG:SetFrameLevel(defaultframelevel)
-OpenMenuBG:SetFrameStrata("MEDIUM")
+OpenMenuBG:SetFrameStrata("DIALOG")
 OpenMenuBG:SetScript("OnMouseUp", function()
 	ToggleMenu_Toggle()
 	if (T.class == "MAGE" and T.level >= 11) and _G["TeleportMenu"]:IsShown() then
@@ -266,21 +266,23 @@ OpenMenuBG:HookScript("OnEnter", function(self)
 		self:FadeIn()
 	end
 end)
-OpenMenuBG:HookScript("OnLeave", function(self) self:FadeOut() end)
+OpenMenuBG:HookScript("OnLeave", function(self)
+	if not C.minimap.on_top then self:FadeOut() end
+end)
 
 Text = OpenMenuBG:CreateFontString(nil, "OVERLAY")
 Text:SetFont(C.media.pixel_font, C.media.pixel_font_size, C.media.pixel_font_style)
 Text:SetPoint("CENTER", OpenMenuBG, 0, 0)
 Text:SetText("+ + +")
 Text:SetTextColor(0.3, 0.3, 0.9)
-TTOpenMenuBackground:FadeOut()
+if not C.minimap.on_top then OpenMenuBG:FadeOut() end
 
 local expandbutton = CreateFrame("Button", "AddonMenuExpandButton", AddonBG)
 expandbutton:CreatePanel("Overlay", buttonwidth(1), buttonheight(1) / 2, "TOP", AddonBG, "TOP", 0, buttonspacing(-1))
 expandbutton:EnableMouse(true)
 expandbutton:RegisterForClicks("AnyUp")
 expandbutton:SetFrameLevel(defaultframelevel + 1)
-expandbutton:SetFrameStrata("MEDIUM")
+expandbutton:SetFrameStrata("DIALOG")
 updateTextures(expandbutton)
 
 Text = expandbutton:CreateFontString(nil, "OVERLAY")
@@ -426,7 +428,7 @@ for i = 1, C_AddOns.GetNumAddOns() do
 	addonmenuitems[j]:EnableMouse(true)
 	addonmenuitems[j]:RegisterForClicks("AnyUp")
 	addonmenuitems[j]:SetFrameLevel(defaultframelevel + 1)
-	addonmenuitems[j]:SetFrameStrata("MEDIUM")
+	addonmenuitems[j]:SetFrameStrata("DIALOG")
 	updateTextures(addonmenuitems[j], true)
 
 	addonmenuitems[j]:SetChecked(not addonInfo[i].enabled)
@@ -462,7 +464,7 @@ for i = 1, C_AddOns.GetNumAddOns() do
 		local expandAddonButton = CreateFrame("Button", "AddonMenuExpand"..j, addonmenuitems[j])
 		expandAddonButton:CreatePanel("Overlay", buttonheight(1) - 4, buttonheight(1) - 4, "TOPLEFT", addonmenuitems[j], "TOPLEFT", 2, -2)
 		expandAddonButton:SetFrameLevel(defaultframelevel + 2)
-		expandAddonButton:SetFrameStrata("MEDIUM")
+		expandAddonButton:SetFrameStrata("DIALOG")
 		expandAddonButton:EnableMouse(true)
 		expandAddonButton:RegisterForClicks("AnyUp")
 		updateTextures(expandAddonButton)
@@ -505,23 +507,22 @@ end
 refreshAddOnMenu()
 
 ----------------------------------------------------------------------------------------
---	Reposition if minimap on top
+--	Position the launcher and lists for a minimap at the top of the screen.
 ----------------------------------------------------------------------------------------
 if C.minimap.on_top then
-	local frame = CreateFrame("Frame")
-	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-	frame:SetScript("OnEvent", function()
-		local _, y = Minimap:GetCenter()
-		local vhalf = (y > UIParent:GetHeight() / 2) and "TOP" or "BOTTOM"
-		if vhalf == "TOP" then
-			MenuBG:ClearAllPoints()
-			MenuBG:SetPoint("TOPRIGHT", Minimap, "BOTTOMRIGHT", 2, -3)
+	MenuBG:ClearAllPoints()
+	AddonBG:ClearAllPoints()
+	AddonBG:SetPoint("TOPRIGHT", MenuBG, "TOPRIGHT", 0, 0)
 
-			AddonBG:ClearAllPoints()
-			AddonBG:SetPoint("TOPRIGHT", MenuBG, "TOPRIGHT", 0, 0)
-
-			OpenMenuBG:ClearAllPoints()
-			OpenMenuBG:SetPoint("TOP", MenuBG, "TOP", 0, 0)
-		end
-	end)
+	OpenMenuBG:ClearAllPoints()
+	if C.minimap.toggle_menu_below then
+		OpenMenuBG:SetPoint("TOP", Minimap, "BOTTOM", 0, -3)
+		MenuBG:SetPoint("TOPRIGHT", OpenMenuBG, "BOTTOMRIGHT", 0, -3)
+		MenuBG:SetClampedToScreen(true)
+		AddonBG:SetClampedToScreen(true)
+	else
+		OpenMenuBG:SetPoint("BOTTOM", Minimap, "TOP", 0, 3)
+		MenuBG:SetPoint("TOPRIGHT", Minimap, "TOPLEFT", -5, 0)
+	end
+	OpenMenuBG:SetClampedToScreen(true)
 end

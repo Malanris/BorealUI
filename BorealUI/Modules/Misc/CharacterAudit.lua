@@ -202,33 +202,32 @@ end)
 
 local function CreateAuditPanel()
 	local character = CharacterFrame
-	if not character or BorealUICharacterAudit or not CHARACTERFRAME_SUBFRAMES or not CharacterFrameTab3 then return end
-	local tabID = math.max(3, character.numTabs or 3) + 1
-	while _G["CharacterFrameTab"..tabID] do
-		tabID = tabID + 1
-	end
+	if not character or BorealUICharacterAudit or not CharacterFrameTab3 then return end
 	local panel = CreateFrame("Frame", "BorealUICharacterAudit", character, "BackdropTemplate")
-	panel:SetID(tabID)
 	panel:SetPoint("TOPLEFT", character, "TOPLEFT", 11, -28)
 	panel:SetPoint("BOTTOMRIGHT", character, "BOTTOMRIGHT", -11, 11)
 	panel:SetTemplate("Overlay")
+	panel:SetBackdropColor(C.media.backdrop_color[1], C.media.backdrop_color[2], C.media.backdrop_color[3], 1)
+	panel:SetFrameLevel(character:GetFrameLevel() + 15)
+	panel:EnableMouse(true)
 	panel:Hide()
-	tinsert(CHARACTERFRAME_SUBFRAMES, panel:GetName())
 
-	local tab = CreateFrame("Button", "CharacterFrameTab"..tabID, character, "CharacterFrameTabTemplate")
-	tab:SetID(tabID)
+	-- Keep addon frames out of the native subframe list read before ShowUIPanel.
+	local tab = CreateFrame("Button", "BorealUICharacterAuditTab", character, "CharacterFrameTabTemplate")
 	tab:SetText(L_CHARACTER_AUDIT_TAB)
 	tab:SetPoint("TOPLEFT", CharacterFrameTab3, "TOPRIGHT", 1, 0)
 	tab:SetScript("OnClick", function()
-		ToggleCharacter(panel:GetName(), true)
+		panel:SetShown(not panel:IsShown())
 	end)
-	PanelTemplates_SetNumTabs(character, tabID)
 	PanelTemplates_TabResize(tab, 0)
 	if not T.blizzardStyle and C.skins.blizzard_frames then
 		tab.selectedTextY = tab.deselectedTextY or 2
 		if not tab.backdrop then T.SkinTab(tab) end
 	end
-	PanelTemplates_SetTab(character, PanelTemplates_GetSelectedTab(character) or 1)
+	hooksecurefunc(character, "ShowSubFrame", function()
+		panel:Hide()
+	end)
+	character:HookScript("OnHide", function() panel:Hide() end)
 
 	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 10, -8)

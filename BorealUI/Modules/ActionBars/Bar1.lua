@@ -71,9 +71,54 @@ local function GetBar()
 	return condition
 end
 
+local refreshQueued
+local normalCountdownMinimum = {}
+local function RefreshActionButtons()
+	refreshQueued = nil
+	local hasVehicleBar = C_ActionBar.HasVehicleActionBar()
+	local hasPossessBar = C_ActionBar.IsPossessBarVisible()
+	local hasSpecialBar = hasVehicleBar or hasPossessBar
+		or C_ActionBar.HasOverrideActionBar() or C_ActionBar.HasTempShapeshiftActionBar()
+	local alpha = 1
+	if hasVehicleBar or hasPossessBar or ActionBarController_GetCurrentActionBarState() == LE_ACTIONBAR_STATE_OVERRIDE then
+		alpha = 0
+	end
+
+	for i = 1, 12 do
+		local button = _G["ActionButton"..i]
+		local cooldown = button.cooldown
+		if hasSpecialBar then
+			if normalCountdownMinimum[i] == nil then
+				normalCountdownMinimum[i] = cooldown:GetMinimumCountdownDuration()
+			end
+			cooldown:SetMinimumCountdownDuration(0)
+			cooldown:SetHideCountdownNumbers(false)
+		elseif normalCountdownMinimum[i] ~= nil then
+			cooldown:SetMinimumCountdownDuration(normalCountdownMinimum[i])
+			normalCountdownMinimum[i] = nil
+			ActionButton_UpdateCooldownNumberHidden(button)
+		end
+
+		-- Refresh quest icons without invoking Blizzard's protected cooldown update.
+		local action = button.action
+		if hasSpecialBar and canaccessvalue(action) and type(action) == "number" and action >= 120 then
+			local texture = C_ActionBar.GetActionTexture(action)
+			if canaccessvalue(texture) then
+				button.icon:SetTexture(texture)
+				button.icon:SetShown(texture ~= nil)
+			end
+		end
+		button:GetCheckedTexture():SetAlpha(alpha)
+	end
+end
+
 bar:RegisterEvent("PLAYER_LOGIN")
 bar:RegisterEvent("UPDATE_VEHICLE_ACTIONBAR")
 bar:RegisterEvent("UPDATE_OVERRIDE_ACTIONBAR")
+bar:RegisterEvent("UPDATE_POSSESS_BAR")
+bar:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
+bar:RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED")
+bar:RegisterEvent("PLAYER_REGEN_ENABLED")
 bar:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_LOGIN" then
 		local NumPerRows = C.actionbar.bar1_row
@@ -141,32 +186,12 @@ bar:SetScript("OnEvent", function(self, event)
 		]])
 
 		RegisterStateDriver(self, "page", GetBar())
-	elseif event == "UPDATE_VEHICLE_ACTIONBAR" or event == "UPDATE_OVERRIDE_ACTIONBAR" then
-		local alpha = 1
-		if C_ActionBar.HasVehicleActionBar() or C_ActionBar.IsPossessBarVisible() or ActionBarController_GetCurrentActionBarState() == LE_ACTIONBAR_STATE_OVERRIDE then
-			alpha = 0
-		end
-
-		for i = 1, 12 do
-			local button = _G["ActionButton"..i]
-			local action = button.action
-			local icon = button.icon
-
-			button:GetCheckedTexture():SetAlpha(alpha)
-
-			if action >= 120 then
-				local texture = C_ActionBar.GetActionTexture(action)
-
-				if texture then
-					icon:SetTexture(texture)
-					icon:Show()
-				else
-					if icon:IsShown() then
-						icon:Hide()
-					end
-				end
-			end
-		end
+		refreshQueued = true
+		C_Timer.After(0, RefreshActionButtons)
+	elseif not refreshQueued then
+		-- Refresh from the secure button page after the action bar events settle.
+		refreshQueued = true
+		C_Timer.After(0, RefreshActionButtons)
 	end
 end)
 

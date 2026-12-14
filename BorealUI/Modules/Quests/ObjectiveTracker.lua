@@ -135,61 +135,6 @@ local function colorQuest(_, block)
 	end)
 end
 
-----------------------------------------------------------------------------------------
---	Skin quest group finder buttons
-----------------------------------------------------------------------------------------
-local function SkinQuestGroupFinder(_, block)
-	local finder = block and block.rightEdgeFrame
-	if finder and not finder.skinned then
-		finder:SetSize(26, 26)
-		finder:SetNormalTexture(0)
-		finder:SetHighlightTexture(0)
-		finder:SetPushedTexture(0)
-		finder.b = CreateFrame("Frame", nil, finder)
-		finder.b:SetTemplate("Overlay")
-		finder.b:SetPoint("TOPLEFT", finder, "TOPLEFT", 2, -3)
-		finder.b:SetPoint("BOTTOMRIGHT", finder, "BOTTOMRIGHT", -4, 3)
-		finder.b:SetFrameLevel(1)
-
-		finder:HookScript("OnEnter", function(self)
-			if self:IsEnabled() then
-				self.b:SetBackdropBorderColor(unpack(C.media.classborder_color))
-				if self.b.overlay then
-					self.b.overlay:SetVertexColor(C.media.classborder_color[1] * 0.3, C.media.classborder_color[2] * 0.3, C.media.classborder_color[3] * 0.3, 1)
-				end
-			end
-		end)
-
-		finder:HookScript("OnLeave", function(self)
-			self.b:SetBackdropBorderColor(unpack(C.media.border_color))
-			if self.b.overlay then
-				self.b.overlay:SetVertexColor(0.1, 0.1, 0.1, 1)
-			end
-		end)
-
-		hooksecurefunc(finder, "Show", function(self)
-			self.b:SetFrameLevel(1)
-		end)
-
-		finder.skinned = true
-	end
-
-	if finder and finder.icon and not finder.icon.styled then
-		finder.border = CreateFrame("Frame", nil, finder)
-		finder.border:SetTemplate("Default")
-		finder.border:SetAllPoints(finder)
-		finder.border:SetFrameLevel(1)
-
-		finder.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-		finder.icon:SetPoint("TOPLEFT", finder.border, 2, -2)
-		finder.icon:SetPoint("BOTTOMRIGHT", finder.border, -2, 2)
-
-		finder.Cooldown:SetAllPoints(finder.icon)
-
-		finder.icon.styled = true
-	end
-end
-
 -- WorldQuestsList button skin
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
@@ -329,7 +274,6 @@ for i = 1, #headers do
 
 	local tracker = headers[i]
 	if tracker then
-		hooksecurefunc(tracker, "AddBlock", SkinQuestGroupFinder)
 		hooksecurefunc(tracker, "GetProgressBar", SkinProgressBar)
 		hooksecurefunc(tracker, "GetTimerBar", SkinTimer)
 

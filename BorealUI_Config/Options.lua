@@ -706,6 +706,10 @@ do
 	local hide_lua_errors = ns.CreateCheckBox(parent, "hide_lua_errors")
 	hide_lua_errors:SetPoint("TOPLEFT", hide_talking_head, "BOTTOMLEFT", 0, 0)
 
+	local show_borealui_lua_errors = ns.CreateCheckBox(parent, "show_borealui_lua_errors")
+	show_borealui_lua_errors:SetPoint("TOPLEFT", hide_lua_errors, "BOTTOMLEFT", 20, 0)
+	hide_lua_errors.children = {show_borealui_lua_errors}
+
 	local InfoButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 	InfoButton:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -20, 5)
 	InfoButton:SetSize(100, 23)
@@ -2817,9 +2821,13 @@ do
 	local toggle_menu = ns.CreateCheckBox(parent, "toggle_menu", L_GUI_MINIMAP_TOGGLE_MENU)
 	toggle_menu:SetPoint("TOPLEFT", hide_combat, "BOTTOMLEFT", 0, 0)
 
+	local toggle_menu_below = ns.CreateCheckBox(parent, "toggle_menu_below")
+	toggle_menu_below:SetPoint("TOPLEFT", toggle_menu, "BOTTOMLEFT", 20, 0)
+	toggle_menu.children = {toggle_menu_below}
+
 	-- Other
 	local subheader = ns.addSubCategory(parent, OTHER)
-	subheader:SetPoint("TOPLEFT", toggle_menu, "BOTTOMLEFT", 0, -10)
+	subheader:SetPoint("TOPLEFT", toggle_menu_below, "BOTTOMLEFT", -20, -10)
 
 	local bg_map_stylization = ns.CreateCheckBox(parent, "bg_map_stylization")
 	bg_map_stylization:SetPoint("TOPLEFT", subheader, "BOTTOMLEFT", 0, -8)

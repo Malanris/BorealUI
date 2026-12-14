@@ -241,29 +241,38 @@ frame:SetScript("OnEvent", function()
 end)
 
 -- Leave widgets embedded in Blizzard tooltips to the tooltip layout code.
-local function CanSkinWidget(widget)
+local function CanSkinWidget(widget, widgetContainer)
 	if widget:IsForbidden() then return false end
 
-	local container = widget:GetParent()
-	local owner = container and container:GetParent()
-	return not owner or not owner:IsObjectType("GameTooltip")
+	local owner = widget:GetParent()
+	if type(widgetContainer) == "table" and widgetContainer.IsObjectType then
+		owner = widgetContainer
+	end
+	while owner do
+		if owner:IsForbidden() or owner:IsObjectType("GameTooltip") then
+			return false
+		end
+		owner = owner:GetParent()
+	end
+	return true
 end
 
-hooksecurefunc(UIWidgetTemplateScenarioHeaderCurrenciesAndBackgroundMixin, "Setup", function(widget)
+hooksecurefunc(UIWidgetTemplateScenarioHeaderCurrenciesAndBackgroundMixin, "Setup", function(widget, _, container)
+	if not CanSkinWidget(widget, container) then return end
 	widget.Frame:SetAlpha(0)
 	for frame in widget.currencyPool:EnumerateActive() do
 		frame.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 	end
 end)
 
-hooksecurefunc(UIWidgetBaseSpellTemplateMixin, "Setup", function(widget)
-	if CanSkinWidget(widget) then
+hooksecurefunc(UIWidgetBaseSpellTemplateMixin, "Setup", function(widget, _, container)
+	if CanSkinWidget(widget, container) then
 		SkinSpell(widget)
 	end
 end)
 
-hooksecurefunc(UIWidgetBaseItemTemplateMixin, "Setup", function(widget)
-	if CanSkinWidget(widget) then
+hooksecurefunc(UIWidgetBaseItemTemplateMixin, "Setup", function(widget, _, container)
+	if CanSkinWidget(widget, container) then
 		SkinItem(widget)
 	end
 end)

@@ -9,11 +9,32 @@ if GetCVarBool("scriptErrors") ~= showLuaErrors then
 end
 
 if not showLuaErrors then
-	hooksecurefunc("StaticPopup_Show", function(which)
-		if which == "TOO_MANY_LUA_ERRORS" then
-			StaticPopup_Hide(which)
-		end
+	local luaErrorWarning = StaticPopupDialogs.TOO_MANY_LUA_ERRORS
+	StaticPopup_AddShowCondition(function(dialogInfo)
+		return dialogInfo ~= luaErrorWarning
 	end)
+
+	if C.general.show_borealui_lua_errors and ScriptErrorsFrame and ScriptErrorsFrame.DisplayMessageInternal then
+		local function GetErrorAddon(text)
+			if canaccessvalue(text) and type(text) == "string" then
+				return text:match("Interface[/\\]AddOns[/\\]([^/\\]+)[/\\]")
+			end
+		end
+
+		hooksecurefunc(ScriptErrorsFrame, "DisplayMessageInternal", function(frame, message, messageType, stack)
+			if messageType ~= 0 or not canaccessvalue(message) or not canaccessvalue(stack) then return end
+
+			local addon = GetErrorAddon(message) or GetErrorAddon(stack)
+			if addon ~= "BorealUI" and addon ~= "BorealUI_Config" then return end
+
+			-- Blizzard records errors even when scriptErrors is off.
+			local index = frame.seen[string.format("%s\n%s", message, stack or "")]
+			if index then
+				frame:SetDisplayedIndex(index)
+				frame:Show()
+			end
+		end)
+	end
 end
 
 local function InstallUI()

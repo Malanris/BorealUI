@@ -42,6 +42,7 @@ C["general"] = {
 	["hide_banner"] = false,					-- Hide Boss Banner Loot Frame
 	["hide_talking_head"] = false,				-- Hide Talking Head Frame
 	["hide_lua_errors"] = false,				-- Hide Lua error popups and the error count warning
+	["show_borealui_lua_errors"] = false,		-- Show BorealUI errors when Lua error popups are hidden
 }
 
 if T.screenHeight > 1400 and T.screenHeight < 1500 then
@@ -483,6 +484,7 @@ C["minimap"] = {
 	["size"] = 130,								-- Minimap size
 	["hide_combat"] = false,					-- Hide minimap in combat
 	["toggle_menu"] = true,						-- Show toggle menu
+	["toggle_menu_below"] = false,				-- Open the menu below a top minimap
 	-- Other
 	["bg_map_stylization"] = true,				-- BG map stylization
 	["fog_of_war"] = false,						-- Remove fog of war on World Map

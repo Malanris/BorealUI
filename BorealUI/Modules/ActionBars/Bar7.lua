@@ -40,6 +40,17 @@ end)
 -- Hide bar
 if not C.actionbar.bar7_enable then
 	bar:Hide()
+else
+	-- Keep the enabled bar visible when Edit Mode applies an out-of-combat rule.
+	local function KeepVisibleInCombat(actionBar)
+		if actionBar.visibility == "OutOfCombat" then
+			actionBar.visibility = "Always"
+			actionBar:UpdateVisibility()
+		end
+	end
+
+	hooksecurefunc(MultiBar6, "UpdateSystemSettingVisibleSetting", KeepVisibleInCombat)
+	KeepVisibleInCombat(MultiBar6)
 end
 
 -- Mouseover bar

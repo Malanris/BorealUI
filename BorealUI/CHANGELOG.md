@@ -1,5 +1,15 @@
 # BorealUI
 
+## 12.1.7-r7 (2026-12-09)
+
+- Added an option to keep showing BorealUI Lua errors while other error popups are hidden. Suppressed the excessive-error warning before it opens.
+- Fixed automatic invite acceptance when the inviter's player GUID is unavailable. Test UI now skips unavailable test commands.
+- Kept the minimap zone label hidden after layout updates. Moved the top-right minimap menu above the action bars and added an option to open it below the map.
+- Kept enabled action bar 7 visible in combat when Edit Mode applies its out-of-combat rule. Updated main-bar icons on mount and quest transitions and left protected cooldown updates to Blizzard.
+- Improved quest progress and level labels on nameplates, including percentage objectives.
+- Used the native Warband bank purchase prompt and guarded bag updates against restricted cooldown values and protected layouts.
+- Isolated Character Audit from native character tabs and reduced interference with Blizzard quest tracker controls, map tooltips, and tooltip widgets.
+
 ## 12.1.7-r6
 
 - Equipped bags can now be replaced or removed from the bag window footer. Empty bag slots remain visible.
