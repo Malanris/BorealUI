@@ -677,6 +677,8 @@ do
 					unit = 'raid'
 				elseif(header:GetAttribute('showParty')) then
 					unit = 'party'
+				else
+					unit = header:GetAttribute('oUF-defaultUnit')
 				end
 
 				local headerType = header:GetAttribute('oUF-headerType')
@@ -780,6 +782,8 @@ do
 		table.insert(headers, header)
 
 		-- We set it here so layouts can't directly override it.
+		-- Visibility settings can change before the secure header creates its children.
+		header:SetAttribute('oUF-defaultUnit', header:GetAttribute('showRaid') and 'raid' or 'party')
 		header:SetAttribute('initialConfigFunction', initialConfigFunction)
 		header:SetAttribute('_initialAttributeNames', '_onenter,_onleave,refreshUnitChange,_onstate-vehicleui')
 		header:SetAttribute('_initialAttribute-_onenter', [[

@@ -2191,12 +2191,87 @@ do
 	local bar6_mouseover = ns.CreateCheckBox(parent, "bar6_mouseover", L.actionbar_bar1_mouseover)
 	bar6_mouseover:SetPoint("LEFT", bar6_size, "RIGHT", 130, 0)
 
+	local function CreateBarVisibility(actionBar, anchor)
+		local visibility = Enum.ActionBarVisibleSetting
+		local settingID = Enum.EditModeActionBarSetting.VisibleSetting
+		local choices = {
+			{ visibility.Always, HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING_ALWAYS },
+			{ visibility.InCombat, HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING_IN_COMBAT },
+			{ visibility.OutOfCombat, HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING_OUT_OF_COMBAT },
+			{ visibility.Hidden, HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING_HIDDEN },
+		}
+
+		local function FindSetting(layout)
+			for _, system in ipairs(layout and layout.systems or {}) do
+				if system.system == Enum.EditModeSystem.ActionBar and system.systemIndex == actionBar.systemIndex then
+					for _, setting in ipairs(system.settings) do
+						if setting.setting == settingID then
+							return setting
+						end
+					end
+				end
+			end
+		end
+
+		local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+		button:SetSize(180, 23)
+		button:SetPoint("LEFT", anchor, "LEFT", 265, 0)
+		button:SetText(HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING)
+		tinsert(ns.buttons, button)
+		button:SetScript("OnClick", function(owner)
+			MenuUtil.CreateContextMenu(owner, function(_, menu)
+				local manager = EditModeManagerFrame
+				local active = manager:GetActiveLayoutInfo()
+				local current = FindSetting(active)
+				local editable = current and not InCombatLockdown() and not manager:IsEditModeActive()
+					and not manager.overrideLayoutInfo
+
+				for _, choice in ipairs(choices) do
+					local value, label = unpack(choice)
+					local radio = menu:CreateRadio(label, function()
+						return current and current.value == value
+					end, function()
+						if InCombatLockdown() or manager:IsEditModeActive() or manager.overrideLayoutInfo
+							or manager:GetActiveLayoutInfo() ~= active or current.value == value then
+							return
+						end
+
+						if active.layoutType == Enum.EditModeLayoutType.Preset then
+							local copy = CopyTable(active)
+							FindSetting(copy).value = value
+							options:Hide()
+							manager:ShowNewLayoutDialog(copy)
+							return
+						end
+
+						local layouts = C_EditMode.GetLayouts()
+						local allLayouts = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
+						tAppendAll(allLayouts, layouts.layouts)
+						local layout = allLayouts[layouts.activeLayout]
+						if layout and layout.layoutName == active.layoutName and layout.layoutType == active.layoutType then
+							local setting = FindSetting(layout)
+							if setting then
+								setting.value = value
+								layouts.layouts = allLayouts
+								C_EditMode.SaveLayouts(layouts)
+								OkayButton:Enable()
+								reloadText:Show()
+							end
+						end
+					end)
+					radio:SetEnabled(not not editable)
+				end
+			end)
+		end)
+	end
+
 	-- Bar 7
 	local subheader = ns.addSubCategory(parent, BINDING_HEADER_ACTIONBAR.." 7")
 	subheader:SetPoint("TOPLEFT", bar6_size, "BOTTOMLEFT", 0, -10)
 
 	local bar7_enable = ns.CreateCheckBox(parent, "bar7_enable", ENABLE)
 	bar7_enable:SetPoint("TOPLEFT", subheader, "BOTTOMLEFT", 0, -10)
+	CreateBarVisibility(MultiBar6, bar7_enable)
 
 	local bar7_num = ns.CreateNumberSlider(parent, "bar7_num", nil, nil, 0, 12, 1, true, L.actionbar_bar1_num)
 	bar7_num:SetPoint("TOPLEFT", bar7_enable, "BOTTOMLEFT", 0, -20)
@@ -2216,6 +2291,7 @@ do
 
 	local bar8_enable = ns.CreateCheckBox(parent, "bar8_enable", ENABLE)
 	bar8_enable:SetPoint("TOPLEFT", subheader, "BOTTOMLEFT", 0, -10)
+	CreateBarVisibility(MultiBar7, bar8_enable)
 
 	local bar8_num = ns.CreateNumberSlider(parent, "bar8_num", nil, nil, 0, 12, 1, true, L.actionbar_bar1_num)
 	bar8_num:SetPoint("TOPLEFT", bar8_enable, "BOTTOMLEFT", 0, -20)

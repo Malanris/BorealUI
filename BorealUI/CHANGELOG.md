@@ -1,5 +1,11 @@
 # BorealUI
 
+## 12.1.7-r8 (2026-12-14)
+
+- Added visibility settings for action bars 7 and 8 in BorealUI. Blizzard Edit Mode applies the saved visibility rules.
+- Removed the custom combat visibility override for action bar 7.
+- Fixed an oUF raid-frame initialization error when a group header creates children after its visibility settings change.
+
 ## 12.1.7-r7 (2026-12-09)
 
 - Added an option to keep showing BorealUI Lua errors while other error popups are hidden. Suppressed the excessive-error warning before it opens.
