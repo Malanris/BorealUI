@@ -216,8 +216,19 @@ local function CreateAuditPanel()
 	local tab = CreateFrame("Button", "BorealUICharacterAuditTab", character, "CharacterFrameTabTemplate")
 	tab:SetText(L_CHARACTER_AUDIT_TAB)
 	tab:SetPoint("TOPLEFT", CharacterFrameTab3, "TOPRIGHT", 1, 0)
+	local previousSubframe
 	tab:SetScript("OnClick", function()
-		panel:SetShown(not panel:IsShown())
+		if panel:IsShown() then
+			character:ShowSubFrame(previousSubframe)
+			character:UpdateTitle()
+			return
+		end
+
+		previousSubframe = character.activeSubframe or "PaperDollFrame"
+		-- Hide the native content without registering the audit as a Blizzard subframe.
+		character:ShowSubFrame(nil)
+		character:SetTitle(L_CHARACTER_AUDIT_TITLE)
+		panel:Show()
 	end)
 	PanelTemplates_TabResize(tab, 0)
 	if not T.blizzardStyle and C.skins.blizzard_frames then
@@ -227,7 +238,12 @@ local function CreateAuditPanel()
 	hooksecurefunc(character, "ShowSubFrame", function()
 		panel:Hide()
 	end)
-	character:HookScript("OnHide", function() panel:Hide() end)
+	character:HookScript("OnHide", function()
+		if panel:IsShown() then
+			character:ShowSubFrame(previousSubframe)
+			character:UpdateTitle()
+		end
+	end)
 
 	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 10, -8)

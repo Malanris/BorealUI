@@ -1,5 +1,9 @@
 # BorealUI
 
+## 12.1.7-r9
+
+- Fixed an overlap with the Currency tab when opening Character Audit. Character Audit now hides the previous tab and displays its own window title.
+
 ## 12.1.7-r8 (2026-12-14)
 
 - Added visibility settings for action bars 7 and 8 in BorealUI. Blizzard Edit Mode applies the saved visibility rules.
