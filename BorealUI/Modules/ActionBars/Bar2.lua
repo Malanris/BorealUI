@@ -15,6 +15,7 @@ else
 	bar:SetAllPoints(ActionBarAnchor)
 end
 MultiBarBottomLeft:SetParent(bar)
+T.CheckBarActions("Bar2Parent")
 
 bar:RegisterEvent("PLAYER_ENTERING_WORLD")
 bar:SetScript("OnEvent", function()

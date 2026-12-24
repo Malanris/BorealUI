@@ -121,6 +121,7 @@ bar:RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED")
 bar:RegisterEvent("PLAYER_REGEN_ENABLED")
 bar:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_LOGIN" then
+		T.CheckBarActions("BeforeBar1")
 		local NumPerRows = C.actionbar.bar1_row
 		local NextRowButtonAnchor = _G["ActionButton1"]
 		for i = 1, 12 do
@@ -155,8 +156,10 @@ bar:SetScript("OnEvent", function(self, event)
 			b:SetParent(Bar1Holder)
 		end
 
+		T.CheckBarActions("Bar1Parent")
 		self:Execute([[
 			buttons = table.new()
+			initialPage = true
 			for i = 1, 12 do
 				table.insert(buttons, self:GetFrameRef("ActionButton"..i))
 			end
@@ -181,11 +184,18 @@ bar:SetScript("OnEvent", function(self, event)
 				end
 			end
 			for _, button in ipairs(buttons) do
-				button:SetAttribute("actionpage", page)
+				-- Native player pages already fall back to GetActionBarPage.
+				-- Don't trigger OnAttributeChanged for an unchanged slot on login.
+				local old = button:GetAttribute("actionpage")
+				if old ~= page and not (initialPage and old == nil and page == 1) then
+					button:SetAttribute("actionpage", page)
+				end
 			end
+			initialPage = false
 		]])
 
 		RegisterStateDriver(self, "page", GetBar())
+		T.CheckBarActions("Bar1Driver")
 		refreshQueued = true
 		C_Timer.After(0, RefreshActionButtons)
 	elseif not refreshQueued then

@@ -4,8 +4,8 @@
 ## Author: BorealUI Team
 ## X-Upstream-Authors: Shestak, Wetxius
 ## X-Upstream: https://github.com/Wetxius/ShestakUI
-## Version: 12.1.7-r10
-## SavedVariables: BorealUIOptionsGlobal, BorealUIOptions
+## Version: 12.1.7-r11
+## SavedVariables: BorealUIOptionsGlobal, BorealUIOptions, BorealUIDashboardDB
 ## SavedVariablesPerCharacter: BorealUIOptionsPerChar
 ## IconTexture: Interface\AddOns\BorealUI\Media\Textures\Logo.tga
 ## Category-enUS: UI Overhaul
@@ -33,4 +33,5 @@ Locales\Spanish.lua
 Locales\Taiwan.lua
 
 Core.lua
+Dashboard.lua
 Options.lua

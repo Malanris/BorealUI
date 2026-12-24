@@ -113,11 +113,10 @@ SkinBlizzUI:SetScript("OnEvent", function(_, _, addon)
 				button:HookScript("OnLeave", SetOriginalBackdrop)
 			end
 		end)
-		if GameMenuFrame.BorealUI then
-			SkinButton(GameMenuFrame.BorealUI)
-			GameMenuFrame.BorealUI.backdrop:SetInside(GameMenuFrame.BorealUI, 2, 2)
-			local fstring = GameMenuFrame.BorealUI:GetFontString()
-			fstring:SetFont(C.media.normal_font, 14)
+		for _, menuButton in ipairs({GameMenuFrame.BorealUI, GameMenuFrame.BorealDashboard}) do
+			SkinButton(menuButton)
+			menuButton.backdrop:SetInside(menuButton, 2, 2)
+			menuButton:GetFontString():SetFont(C.media.normal_font, 14)
 		end
 
 		-- Reskin popups

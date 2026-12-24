@@ -3733,6 +3733,16 @@ button:SetSize(150, 28)
 button:SetText("BorealUI")
 GameMenuFrame.BorealUI = button
 
+local dashboard = CreateFrame("Button", "BorealUI_DashboardButton", GameMenuFrame, "MainMenuFrameButtonTemplate")
+dashboard:SetSize(150, 28)
+dashboard:SetText(ns.dashboardTitle)
+dashboard:SetPoint("TOP", button, "BOTTOM", 0, -2)
+dashboard:SetScript("OnClick", function()
+	HideUIPanel(GameMenuFrame)
+	ns.OpenDashboard()
+end)
+GameMenuFrame.BorealDashboard = dashboard
+
 local function PositionGameMenuButton()
 	if not BorealUI then return end
 
@@ -3740,7 +3750,7 @@ local function PositionGameMenuButton()
 	button:SetPoint("TOPLEFT", GameMenuFrame, "TOPLEFT", 28, -30)
 	for button in GameMenuFrame.buttonPool:EnumerateActive() do
 		local point, anchor, point2, x, y = button:GetPoint()
-		button:SetPoint(point, anchor, point2, x, y - 30)
+		button:SetPoint(point, anchor, point2, x, y - 60)
 
 		-- Keep Blizzard's own Edit Mode action in the Blizzard UI style.
 		local text = button:GetText()
@@ -3762,9 +3772,12 @@ local function PositionGameMenuButton()
 			button:GetFontString():SetFont(C.media.normal_font, 14)
 		end
 	end
-	if nativeWidth > 0 then button:SetWidth(nativeWidth) end
+	if nativeWidth > 0 then
+		button:SetWidth(nativeWidth)
+		dashboard:SetWidth(nativeWidth)
+	end
 
-	GameMenuFrame:SetHeight(GameMenuFrame:GetHeight() + 14)
+	GameMenuFrame:SetHeight(GameMenuFrame:GetHeight() + 44)
 end
 
 hooksecurefunc(GameMenuFrame, "Layout", PositionGameMenuButton)

@@ -316,7 +316,7 @@ end
 local function UpdateName(self)
 	if C.nameplate.healer_icon then
 		local name = self.unitName
-		if name and canaccessvalue(name) then
+		if canaccessvalue(name) and name then
 			if healList[name] then
 				if exClass[healList[name]] then
 					self.HealerIcon:Hide()
@@ -348,7 +348,7 @@ local function UpdateName(self)
 
 	if C.nameplate.totem_icons then
 		local name = self.unitName
-		if name and canaccessvalue(name) then
+		if canaccessvalue(name) and name then
 			if totemData[name] then
 				self.Totem.Icon:SetTexture(totemData[name])
 				self.Totem:Show()
@@ -636,13 +636,20 @@ local function HealthPostUpdateColor(self, unit, color)
 	end
 end
 
+-- Never branch on a restricted value. Keep the normal plate when widget
+-- visibility or ownership cannot be determined.
+local function Readable(value)
+	if canaccessvalue(value) then return value end
+	return nil
+end
+
 local function callback(self, _, unit)
 	if not self then return end
 	if unit then
-		local unitGUID = UnitGUID(unit)
-		self.npcID = unitGUID and canaccessvalue(unitGUID) and select(6, strsplit('-', unitGUID))
+		local unitGUID = Readable(UnitGUID(unit))
+		self.npcID = unitGUID and select(6, strsplit('-', unitGUID))
 		self.unitName = UnitName(unit)
-		self.widgetsOnly = UnitNameplateShowsWidgetsOnly(unit)
+		self.widgetsOnly = Readable(UnitNameplateShowsWidgetsOnly(unit))
 		if self.npcID and T.PlateBlacklist[self.npcID] then
 			self:Hide()
 		else
@@ -660,7 +667,7 @@ local function callback(self, _, unit)
 			self.Castbar:SetAlpha(1)
 			self.RaidTargetIndicator:SetAlpha(1)
 
-			if self.widgetsOnly or (UnitWidgetSet(unit) and UnitIsOwnerOrControllerOfUnit("player", unit)) then
+			if self.widgetsOnly or (Readable(UnitWidgetSet(unit)) and Readable(UnitIsOwnerOrControllerOfUnit("player", unit))) then
 				self.Health:SetAlpha(0)
 				self.Level:SetAlpha(0)
 				self.Name:SetAlpha(0)
@@ -673,23 +680,24 @@ local function callback(self, _, unit)
 			end
 
 			local nameplate = C_NamePlate.GetNamePlateForUnit(unit)
-			if nameplate.UnitFrame then
+			if nameplate and nameplate.UnitFrame then
 				if nameplate.UnitFrame.WidgetContainer then
 					nameplate.UnitFrame.WidgetContainer:SetParent(nameplate)
 				end
 			end
 
 			-- Hide auras for ally
+			local friendly = Readable(UnitIsFriend("player", unit))
 			if self.Auras then
-				if UnitIsFriend("player", unit) then
+				if friendly then
 					self.Auras:SetAlpha(0)
 				else
 					self.Auras:SetAlpha(1)
 				end
 			end
 
-			if C.nameplate.only_name then
-				if UnitIsFriend("player", unit) then
+			if C.nameplate.only_name and nameplate then
+				if friendly then
 					if not InCombatLockdown() then
 						nameplate:SetSize(C.nameplate.width * 0.5, C.font.nameplates_font_size + 8)
 					end

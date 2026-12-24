@@ -5,6 +5,7 @@ if C_AddOns.IsAddOnLoaded("ncHoverBind") then return end
 --	Binding buttons(ncHoverBind by Nightcracker)
 ----------------------------------------------------------------------------------------
 local bind, oneBind, localmacros = CreateFrame("Frame", "HoverBind", UIParent), true, 0
+local macroHooks, spellSlots = {}, {}
 
 SlashCmdList.MOUSEOVERBIND = function()
 	if InCombatLockdown() then print("|cffffff00"..ERR_NOT_IN_COMBAT.."|r") return end
@@ -60,7 +61,9 @@ SlashCmdList.MOUSEOVERBIND = function()
 
 		function bind:Update(b, spellmacro)
 			if not self.enabled or InCombatLockdown() then return end
-			self.button = b
+			-- Never write binding metadata back to a protected Blizzard button.
+			-- Even assigning the same action slot taints subsequent cooldown updates.
+			self.button = {frame = b}
 			self.spellmacro = spellmacro
 
 			self:ClearAllPoints()
@@ -70,7 +73,8 @@ SlashCmdList.MOUSEOVERBIND = function()
 			ShoppingTooltip1:Hide()
 
 			if spellmacro == "SPELL" then
-				self.button.name = C_SpellBook.GetSpellBookItemName(self.button.id, self.button.bank)
+				local slot = spellSlots[b]
+				self.button.name = C_SpellBook.GetSpellBookItemName(slot.slotIndex, slot.spellBank)
 
 				GameTooltip:Show()
 				GameTooltip:SetScript("OnHide", function(self)
@@ -90,7 +94,7 @@ SlashCmdList.MOUSEOVERBIND = function()
 					self:SetScript("OnHide", nil)
 				end)
 			elseif spellmacro == "MACRO" then
-				self.button.id = self.button.selectionIndex or self.button:GetID()
+				self.button.id = b.selectionIndex or b:GetID()
 
 				if localmacros == 1 then self.button.id = self.button.id + Constants.MacroConsts.MAX_ACCOUNT_MACROS end
 
@@ -140,28 +144,28 @@ SlashCmdList.MOUSEOVERBIND = function()
 					self:SetScript("OnHide", nil)
 				end)
 			else
-				self.button.action = tonumber(b.action)
+				local action = canaccessvalue(b.action) and tonumber(b.action)
 				self.button.name = b:GetName()
 
 				if not self.button.name then return end
 
-				if not self.button.action or self.button.action < 1 or self.button.action > 132 then
+				if not action or action < 1 or action > 132 then
 					self.button.bindstring = "CLICK "..self.button.name..":LeftButton"
 				else
-					local modact = 1 + (self.button.action - 1) % 12
+					local modact = 1 + (action - 1) % 12
 					if self.button.name == "ExtraActionButton1" then
 						self.button.bindstring = "EXTRAACTIONBUTTON1"
-					elseif self.button.action < 13 or self.button.action > 72 then
+					elseif action < 13 or action > 72 then
 						self.button.bindstring = "ACTIONBUTTON"..modact
-					elseif self.button.action < 73 and self.button.action > 60 then
+					elseif action < 73 and action > 60 then
 						self.button.bindstring = "MULTIACTIONBAR1BUTTON"..modact
-					elseif self.button.action < 61 and self.button.action > 48 then
+					elseif action < 61 and action > 48 then
 						self.button.bindstring = "MULTIACTIONBAR2BUTTON"..modact
-					elseif self.button.action < 49 and self.button.action > 36 then
+					elseif action < 49 and action > 36 then
 						self.button.bindstring = "MULTIACTIONBAR4BUTTON"..modact
-					elseif self.button.action < 37 and self.button.action > 24 then
+					elseif action < 37 and action > 24 then
 						self.button.bindstring = "MULTIACTIONBAR3BUTTON"..modact
-					elseif self.button.action < 25 and self.button.action > 12 then
+					elseif action < 25 and action > 12 then
 						self.button.bindstring = "CLICK "..self.button.name..":LeftButton"
 					end
 				end
@@ -184,7 +188,7 @@ SlashCmdList.MOUSEOVERBIND = function()
 				for i = 1, #self.button.bindings do
 					SetBinding(self.button.bindings[i])
 				end
-				self:Update(self.button, self.spellmacro)
+				self:Update(self.button.frame, self.spellmacro)
 				if self.spellmacro ~= "MACRO" then GameTooltip:Hide() end
 			end
 			if key == "ESCAPE" or key == "RightButton" then
@@ -192,7 +196,7 @@ SlashCmdList.MOUSEOVERBIND = function()
 					SetBinding(self.button.bindings[i])
 				end
 				print("|cffffff00"..L_BIND_CLEARED.."|r".." |cff00ff00"..self.button.name.."|r|cffffff00.|r")
-				self:Update(self.button, self.spellmacro)
+				self:Update(self.button.frame, self.spellmacro)
 				if self.spellmacro ~= "MACRO" then GameTooltip:Hide() end
 				return
 			end
@@ -212,7 +216,7 @@ SlashCmdList.MOUSEOVERBIND = function()
 				SetBinding(alt..ctrl..shift..key, self.spellmacro.." "..self.button.name)
 			end
 			print(alt..ctrl..shift..key.." |cff00ff00bound to |r"..self.button.name..".")
-			self:Update(self.button, self.spellmacro)
+			self:Update(self.button.frame, self.spellmacro)
 			if self.spellmacro ~= "MACRO" then GameTooltip:Hide() end
 		end
 
@@ -344,9 +348,9 @@ SlashCmdList.MOUSEOVERBIND = function()
 		local function registermacro()
 			hooksecurefunc(MacroFrame, "Update", function(frame)
 				for _, button in next, {frame.MacroSelector.ScrollBox.ScrollTarget:GetChildren()} do
-					if button and not button.hook then
+					if button and not macroHooks[button] then
 						button:HookScript("OnEnter", function(self) bind:Update(self, "MACRO") end)
-						button.hook = true
+						macroHooks[button] = true
 					end
 				end
 			end)
@@ -358,12 +362,10 @@ SlashCmdList.MOUSEOVERBIND = function()
 			hooksecurefunc(PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame, "DisplayViewsForCurrentPage", function(self)
 				for _, frame in self:EnumerateFrames() do
 					if frame.Button then
-						frame.Button.id = frame.slotIndex
-						frame.Button.bank = frame.spellBank
-						if not frame.Button.hook then
+						if not spellSlots[frame.Button] then
 							frame.Button:HookScript("OnEnter", function(self) bind:Update(self, "SPELL") end)
-							frame.Button.hook = true
 						end
+						spellSlots[frame.Button] = frame
 					end
 				end
 			end)

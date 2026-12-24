@@ -1,5 +1,47 @@
 # BorealUI
 
+## 12.1.7-r11
+
+### Русский
+
+#### Дашборд персонажей
+
+Откройте **Esc → Дашборд** или введите `/bui`. Зайдите на каждого персонажа один раз, чтобы заполнить сводку.
+
+- **Обзор.** Уровень, экипировка, золото, рейтинг M+, ключ и подземелье, Великое хранилище, валюты и недельные лимиты. Текущий персонаж временно появляется первым. Сохранённый порядок и состав первых N для фарма остаются прежними.
+- **Фарм.** Отслеживайте несколько маунтов, игрушек, обликов и предметов. Наведите курсор на награду в коллекции и нажмите **+**. Дашборд предложит источник и сложность, если их удалось определить. Можно выбрать рейд, подземелье и босса вручную.
+- **Статистика.** Исторические убийства из WoW отображаются отдельно от попыток, записанных BorealUI. При нескольких совпадениях нажмите на цель и выберите счётчик. Если в игре нет подходящей статистики, доступны только локальные попытки. Полученные маунты переносятся в архив.
+- **Еженедельное.** Следите за прогрессом рейдов, подземелий, вылазок и других активностей открытого мира, завершёнными ключами, мировыми боссами и наградами хранилища. Добавляйте свои задачи по названию или через `#ID` задания. Отметки сбрасываются по расписанию региона.
+
+#### Исправления
+
+- Назначение клавиш больше не записывает данные в защищённые поля кнопок Blizzard. Убрано лишнее переключение страницы при входе. Эти изменения устраняют два возможных источника ошибок `SetCooldown`. Команда `/buicd` проверяет 96 кнопок и группирует результаты по панелям.
+- Исправлена проверка скрытых значений WoW при появлении именных табличек.
+- Дашборд сохраняет последние корректные данные о золоте и уровне экипировки при выходе из игры и повторно запрашивает уровень экипировки после загрузки.
+
+**Установка.** Распакуйте обе папки из `BorealUI-12.1.7-r11.zip` в `_retail_/Interface/AddOns` и перезапустите игру.
+
+---
+
+### English
+
+#### Character dashboard
+
+Open **Esc → Dashboard** or type `/bui`. Log in once on each character to populate the overview.
+
+- **Overview.** See level, equipped item level, gold, Mythic+ rating, keystone level and dungeon, Great Vault progress, currencies and weekly caps. Your current character appears first without changing the saved order or which characters count toward a goal's limit.
+- **Farm.** Track multiple mounts, toys, appearances and items. Hover over a reward in Collections and click **+**. The dashboard suggests a source and difficulty when available. You can also select the raid, dungeon and boss manually.
+- **Statistics.** Historical WoW kills appear separately from attempts recorded by BorealUI. If several statistics match, click the goal to select one. When WoW has no matching statistic, only locally tracked attempts are available. Collected mounts move to the archive.
+- **Weekly.** Review raid, dungeon, delve and outdoor progress, completed keys, saved world bosses and Great Vault rewards. Add recurring tasks by name or enter `#questID`. Checkmarks reset on your region's weekly schedule.
+
+#### Fixes
+
+- Hover binding no longer writes to protected Blizzard action button fields. The main bar skips a redundant page change at login. These changes address two potential sources of `SetCooldown` errors. Use `/buicd` to check 96 buttons and see findings grouped by bar.
+- Fixed a restricted-value check when nameplates appear.
+- The dashboard preserves the last valid gold and equipped item level at logout and checks gear again after loading.
+
+**Installation.** Extract both folders from `BorealUI-12.1.7-r11.zip` into `_retail_/Interface/AddOns` and restart the game.
+
 ## 12.1.7-r10
 
 - Action bar timers now match the format used by player buffs. They show whole minutes from 5 minutes up, minutes and seconds below 5 minutes, and seconds below 1 minute.

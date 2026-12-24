@@ -587,3 +587,73 @@ T.PetBarUpdate = function()
 	end
 	PetActionBar.rangeTimer = -1
 end
+
+-- Inspect provenance only. Never hook or replace Blizzard's cooldown handlers.
+local prefixes = {"ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
+	"MultiBarLeftButton", "MultiBarRightButton", "MultiBar5Button", "MultiBar6Button", "MultiBar7Button"}
+local fields = {"action", "spellID", "enableLOCCooldown", "cooldown", "chargeCooldown",
+	"lossOfControlCooldown", "UpdateAction", "Update", "OnEvent"}
+local findings, checked = {}, 0
+local current = {}
+local function Inspect(owner, key, label, event)
+	if not owner then return end
+	local secure, source = issecurevariable(owner, key)
+	if not secure and canaccessvalue(source) and type(source) == "string" then
+		local id = source.." / "..label.."."..key
+		current[id] = true
+		if not findings[id] then findings[id] = date("%H:%M:%S").." "..event end
+	end
+end
+local function CheckBars(_, event)
+	wipe(current)
+	checked = 0
+	Inspect(_G, "ActionButton_UpdateCooldown", "_G", event)
+	Inspect(_G, "ActionButton_ApplyCooldown", "_G", event)
+	for _, prefix in ipairs(prefixes) do
+		for i=1,12 do
+			local name = prefix..i
+			local button = _G[name]
+			if button then
+				checked = checked + 1
+				for _, key in ipairs(fields) do Inspect(button, key, name, event) end
+				Inspect(_G[name.."Cooldown"], "SetCooldown", name.."Cooldown", event)
+			end
+		end
+	end
+end
+function T.CheckBarActions(stage)
+	CheckBars(nil, stage)
+end
+T.CheckBarActions("Core")
+local probe = CreateFrame("Frame")
+probe:RegisterEvent("PLAYER_LOGIN")
+probe:RegisterEvent("PLAYER_ENTERING_WORLD")
+probe:RegisterEvent("PLAYER_REGEN_DISABLED")
+probe:RegisterEvent("PLAYER_REGEN_ENABLED")
+probe:SetScript("OnEvent", CheckBars)
+SLASH_BOREALBARSDEBUG1 = "/buicd"
+SlashCmdList.BOREALBARSDEBUG = function(filter)
+	CheckBars(nil, "manual")
+	local lines, groups, count = {}, {}, 0
+	for id, when in pairs(findings) do
+		if filter == "" or id:lower():find(filter:lower(),1,true) or id:find("_G.",1,true) then
+			count = count + 1
+			local state = current[id] and " [+] " or " [-] "
+			local prefix, index, field = id:match("^(.-Button)(%d+)(.*)$")
+			if index then
+				local key = when..state..prefix..field
+				groups[key] = groups[key] or {}
+				table.insert(groups[key], tonumber(index))
+			else
+				lines[#lines+1] = when..state..id
+			end
+		end
+	end
+	for key, indices in pairs(groups) do
+		table.sort(indices)
+		lines[#lines+1] = key.." ["..(#indices == 12 and "1-12" or table.concat(indices, ",")).."]"
+	end
+	table.sort(lines)
+	print("BorealUI / "..checked.." "..(GetLocale()=="ruRU" and "кнопок, помеченных полей" or "buttons, flagged fields").." — "..count)
+	for _, line in ipairs(lines) do print(line) end
+end
