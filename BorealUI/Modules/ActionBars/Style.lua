@@ -5,6 +5,19 @@ if C.actionbar.enable ~= true then return end
 ----------------------------------------------------------------------------------------
 --	Style ActionBars buttons(by Tukz)
 ----------------------------------------------------------------------------------------
+local function FormatButtonCooldowns(button, name)
+	local cooldown = button.cooldown or button.Cooldown or _G[name.."Cooldown"]
+	if cooldown then
+		cooldown:SetCountdownFormatter(T.ActionBarCountdownFormatter)
+	end
+	if button.chargeCooldown then
+		button.chargeCooldown:SetCountdownFormatter(T.ActionBarCountdownFormatter)
+	end
+	if button.lossOfControlCooldown then
+		button.lossOfControlCooldown:SetCountdownFormatter(T.ActionBarCountdownFormatter)
+	end
+end
+
 local function StyleNormalButton(button, size)
 	if not button.isSkinned then
 		local name = button:GetName()
@@ -25,6 +38,7 @@ local function StyleNormalButton(button, size)
 		local spellAlert = button.SpellActivationAlert
 		local assist = button.AssistedCombatRotationFrame
 		local loc = button.lossOfControlCooldown
+		FormatButtonCooldowns(button, name)
 
 		if button.IconMask then
 			button.IconMask:Hide()
@@ -198,6 +212,7 @@ end
 
 local function StyleSmallButton(button, name, isPet)
 	if not button.isSkinned then
+		FormatButtonCooldowns(button, name)
 		local flash = _G[name.."Flash"]
 		local hotkey = _G[name.."HotKey"]
 		local icon = _G[name.."Icon"]

@@ -15,12 +15,15 @@ if C.automation.accept_invite == true then
 
 	local ai = CreateFrame("Frame")
 	ai:RegisterEvent("PARTY_INVITE_REQUEST")
-	ai:SetScript("OnEvent", function(_, _, name, _, _, _, _, _, inviterGUID)
+	ai:SetScript("OnEvent", function(_, _, name, _, _, _, _, _, previousGUIDSlot, inviterGUID)
 		if QueueStatusButton:IsShown() or GetNumGroupMembers() > 0 then return end
-		if CheckFriend(inviterGUID) then
-			RaidWarningUtil.AddMessage(L_INFO_INVITE..name, {r = 0.41, g = 0.8, b = 0.94}, 3)
-			print(format("|cffffff00"..L_INFO_INVITE..name..".|r"))
+		-- isCrossShard moved inviterGUID from the seventh event argument to the eighth.
+		if CheckFriend(inviterGUID) or CheckFriend(previousGUIDSlot) then
 			AcceptGroup()
+			if canaccessvalue(name) and type(name) == "string" then
+				RaidWarningUtil.AddMessage(L_INFO_INVITE..name, {r = 0.41, g = 0.8, b = 0.94}, 3)
+				print("|cffffff00"..L_INFO_INVITE..name..".|r")
+			end
 			for i = 1, 4 do
 				local frame = _G["StaticPopup"..i]
 				if frame:IsVisible() and frame.which == "PARTY_INVITE" then

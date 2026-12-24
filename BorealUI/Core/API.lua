@@ -1420,8 +1420,8 @@ do
 	font:SetShadowOffset(C.font.cooldown_timers_font_shadow and 1 or 0, C.font.cooldown_timers_font_shadow and -1 or 0)
 end
 
-local numberFormatter = C_StringUtil.CreateNumericRuleFormatter()
-numberFormatter:SetBreakpoints({
+T.ActionBarCountdownFormatter = C_StringUtil.CreateNumericRuleFormatter()
+T.ActionBarCountdownFormatter:SetBreakpoints({
 	{
 		threshold = 0,
 		format = CreateColor(1, 0.2, 0.2, 1):WrapTextInColorCode("%d"),
@@ -1469,7 +1469,7 @@ function T.SkinCooldown(cooldown, name)
 	elseif name == "actionbar" then
 		cooldown:SetCountdownFont("BorealUI_ActionBarTimerFont")
 		text:SetHeight(C.font.cooldown_timers_font_size)
-		cooldown:SetCountdownFormatter(numberFormatter)
+		cooldown:SetCountdownFormatter(T.ActionBarCountdownFormatter)
 	elseif name == "bar" then
 		cooldown:SetCountdownFont("BorealUI_AuraTimerFont")
 		text:SetHeight(C.font.auras_font_size)

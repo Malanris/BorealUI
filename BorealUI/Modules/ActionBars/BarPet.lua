@@ -6,7 +6,11 @@ if C.actionbar.enable ~= true then return end
 --	PetActionBar(by Tukz)
 ----------------------------------------------------------------------------------------
 -- Hide bar
-if C.actionbar.petbar_hide then PetActionBarAnchor:Hide() return end
+if C.actionbar.petbar_hide then
+	PetActionBar:SetParent(T.Hider)
+	PetActionBarAnchor:Hide()
+	return
+end
 
 -- Create bar
 local bar = CreateFrame("Frame", "PetHolder", UIParent, "SecureHandlerStateTemplate")

@@ -1,5 +1,11 @@
 # BorealUI
 
+## 12.1.7-r10
+
+- Action bar timers now match the format used by player buffs. They show whole minutes from 5 minutes up, minutes and seconds below 5 minutes, and seconds below 1 minute.
+- Fixed the default pet bar appearing horizontally when Hide Pet Bar was enabled.
+- Restored automatic acceptance of group invitations from friends and guild members after the invite event changed.
+
 ## 12.1.7-r9
 
 - Fixed an overlap with the Currency tab when opening Character Audit. Character Audit now hides the previous tab and displays its own window title.
