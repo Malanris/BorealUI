@@ -4,17 +4,21 @@
 
 ### Русский
 
-- В «Стилизация» доступен независимый стиль ElvUI: плоские тёмные рамки, квадратные кнопки, однотонные полосы здоровья и ресурсов, без ледяных украшений. Установка ElvUI не нужна.
-- «Пресет расположения → ElvUI» размещает миникарту сверху справа, полосы действий снизу по центру, игрока и цель симметрично, группу и рейд слева, цели боссов справа и задания под миникартой. Существующие размеры и включённые модули сохраняются.
-- Перемещения через /moveui и экспорт/импорт расположения работают с выбранным пресетом. «Исходный» возвращает прежние перемещения. Пресет игнорируется в стиле Blizzard UI.
-- Для двух панелей чата и их фона можно включить соответствующие настройки в разделе чата. Смена стиля и пресета требует перезагрузки интерфейса.
+- Добавлены независимые стиль и раскладка ElvUI. Сам ElvUI устанавливать не нужно. Выберите оба варианта в настройках стилизации и выполните `/reload`.
+- В раскладке ElvUI центральные ряды содержат 8, 8, 12 и 9 кнопок. Остальные слоты перенесены вправо. Редактор панелей сохраняет ручную настройку. На рамках игрока и цели показаны проценты здоровья и ресурса.
+- Обновлена стандартная раскладка BorealUI. Для экранов 16:9 предусмотрены более компактные панели. Позиции `/moveui` сохраняются отдельно по раскладкам.
+- Добавлено окно добычи справа. Включайте его через `/cfg` → Чат. ПКМ по заголовку открывает фильтры и настройку шрифта. Второй чат имеет приоритет.
+- Увеличен шрифт нижних информационных полос. Фон чата растягивается при Ctrl + клике по вкладке.
+- Исправлены границы прокрутки заданий и расчёт оставшегося прогресса над врагами. Подсказки запоминают вклад противника в течение сеанса. Если точных данных нет, после одиночного убийства может появиться оценка со знаком ~.
 
 ### English
 
-- ElvUI-inspired flat dark skin and independent ElvUI-inspired layout in Skins. No ElvUI dependency.
-- Top-right minimap, centered action bars, symmetric player/target frames, left-side group/raid and right-side bosses/objectives. Existing module visibility and sizes are kept.
-- Mover edits, reset and import/export are scoped to the active preset. Original layout and existing saved positions are retained. The preset does not apply to Blizzard UI style.
-- Enable the second chat frame and chat backgrounds in Chat if desired. Reload to apply changes.
+- Added an independent ElvUI-inspired skin and layout. No ElvUI installation is required. Select both in the skin settings and run `/reload`.
+- The ElvUI layout centers four rows of 8, 8, 12 and 9 buttons. Remaining slots move to the right. The bar editor supports custom arrangements. Player and target frames show health and resource percentages.
+- Updated the default BorealUI layout with more compact panels for 16:9 displays. Each layout keeps separate `/moveui` positions.
+- Added a right-side loot feed under `/cfg` → Chat. Right-click its header to filter messages or change text size. A second chat window takes priority.
+- Enlarged the bottom information text. Chat backgrounds now expand with Ctrl + click on a tab.
+- Fixed quest scrolling and remaining objective progress on nameplates. Tooltips remember enemy contributions during the session. An estimate marked ~ may appear after an isolated kill when exact credit is unavailable.
 
 ## 12.1.7-r11
 

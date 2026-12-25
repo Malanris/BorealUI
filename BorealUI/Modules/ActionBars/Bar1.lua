@@ -17,6 +17,7 @@ end
 
 -- Use WoW's secure page controls so keybinds and the bar state driver stay in sync.
 local pager = CreateFrame("Frame", nil, bar)
+if T.referenceLayout then pager:Hide() end
 pager:SetSize(15, 34)
 pager:SetPoint("RIGHT", ActionButton1, "LEFT", -5, 0)
 
@@ -128,7 +129,9 @@ bar:SetScript("OnEvent", function(self, event)
 			local b = _G["ActionButton"..i]
 			b:SetSize(C.actionbar.button_size, C.actionbar.button_size)
 			b:ClearAllPoints()
-			if C.actionbar.editor then
+			if T.elvGrid then
+				T.elvGrid.Place(b, i, 1, bar)
+			elseif C.actionbar.editor then
 				if i <= C.actionbar.bar1_num then
 					if i == 1 then
 						b:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)

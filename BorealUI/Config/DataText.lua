@@ -209,6 +209,24 @@ LPSTAT_CONFIG = {
 	},
 }
 
+if T.referenceLayout then
+	-- Keep speed below the player frame, clear of the centered action bars.
+	local speed = LPSTAT_CONFIG.MovementSpeed
+	local width = T.elvGrid and T.elvGrid.width or 12*C.actionbar.button_size + 11*C.actionbar.button_space
+	speed.anchor_frame, speed.anchor_to, speed.anchor_from = "UIParent", "bottomright", "bottom"
+	speed.x_off, speed.y_off = -width/2 - T.refSize(12), 6
+end
+
+if T.elvStyle or T.borealStyle then
+	-- Only scale the two footer rows, leaving floating stats and bag windows alone.
+	local size = math.max(LPSTAT_FONT.size, 16 * T.mult)
+	for _, name in ipairs({"Clock", "Latency", "FPS", "Friends", "Guild", "Durability", "Experience", "Talents",
+		"Coords", "Location", "Damage", "BagStatus"}) do
+		local stat = LPSTAT_CONFIG[name]
+		if stat then stat.size = size end
+	end
+end
+
 if T.blizzardStyle then
 	LPSTAT_FONT.font, LPSTAT_FONT.size, LPSTAT_FONT.flags = GameFontHighlightSmall:GetFont()
 	LPSTAT_CONFIG.Gold.enabled = C.bag.enable

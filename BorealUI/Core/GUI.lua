@@ -78,11 +78,40 @@ if profile.skins then
 	profile.skins.shestak_style = nil
 end
 
+-- Geometry defaults depend on the active style and screen. Keep explicit
+-- profile values even when they happen to match today's defaults.
+local geometry = {
+	actionbar = {button_size=true, bar7_size=true, bar7_row=true, bar7_enable=true, bottombars=true, rightbars_mouseover=true},
+	chat = {height=true,width=true},
+	minimap = {size=true,on_top=true},
+	unitframe = {player_width=true,portrait_enable=true},
+}
+local skins = profile.skins or {}
+if (skins.style or C.skins.style) == "BorealUI" and (skins.layout_preset or C.skins.layout_preset) == "BOREAL_DEFAULT" then
+	local scale = T.screenWidth/T.screenHeight <= 1.8 and .8 or 1
+	local general = profile.general or {}
+	local auto = general.auto_scale
+	if auto == nil then auto = C.general.auto_scale end
+	local height = auto and T.screenHeight/(T.screenHeight >= 2400 and 3 or T.screenHeight >= 1600 and 2 or 1) or 768/(general.uiscale or C.general.uiscale)
+	local k = math.min(1,height/1097)
+	local function size(n) return math.floor(n*k*scale+.5) end
+	C.chat.width, C.chat.height = size(350), math.floor(200*k)
+	C.minimap.size, C.minimap.on_top = size(250), true
+	C.unitframe.player_width, C.unitframe.portrait_enable = size(217), true
+	local bars = C.actionbar
+	bars.button_size, bars.bar7_size = size(38), size(38)
+	bars.bottombars, bars.bar7_enable, bars.bar7_row = 3, true, 1
+	bars.rightbars_mouseover = false
+	T.borealLayoutScale = k*scale
+elseif (skins.style or C.skins.style) == "ElvUI" and (skins.layout_preset or C.skins.layout_preset) == "ELVUI" then
+	C.actionbar.bottombars, C.actionbar.bar7_enable = 3, true
+end
+
 -- Apply or remove saved settings as needed
 for group, options in pairs(profile) do
 	if C[group] then
 		for option, value in pairs(options) do
-			if C[group][option] == nil or C[group][option] == value then
+			if C[group][option] == nil or (C[group][option] == value and not (geometry[group] and geometry[group][option])) then
 				-- remove saved vars if they do not exist in lua config anymore, or are the same as the lua config
 				profile[group][option] = nil
 			else

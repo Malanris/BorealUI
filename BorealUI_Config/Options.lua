@@ -2402,8 +2402,11 @@ do
 	local second_frame = ns.CreateCheckBox(parent, "second_frame")
 	second_frame:SetPoint("TOPLEFT", width, "BOTTOMLEFT", 0, -10)
 
+	local loot_feed = ns.CreateCheckBox(parent, "loot_feed")
+	loot_feed:SetPoint("TOPLEFT", second_frame, "BOTTOMLEFT", 0, 0)
+
 	local background = ns.CreateCheckBox(parent, "background")
-	background:SetPoint("TOPLEFT", second_frame, "BOTTOMLEFT", 0, 0)
+	background:SetPoint("TOPLEFT", loot_feed, "BOTTOMLEFT", 0, 0)
 
 	local background_alpha = ns.CreateNumberSlider(parent, "background_alpha", nil, nil, 0, 1, 0.05, true)
 	background_alpha:SetPoint("TOPLEFT", background, "BOTTOMLEFT", 0, -20)

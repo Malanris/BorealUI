@@ -15,7 +15,12 @@ else
 		bar:SetHeight((C.actionbar.bar5_size * NumRow) + (C.actionbar.button_space * (NumRow - 1)))
 		bar:SetPoint("BOTTOMLEFT", Bar2Holder, "TOPLEFT", 0, C.actionbar.button_space)
 	else
-		bar:SetAllPoints(ActionBarAnchor)
+		if T.referenceLayout then
+			bar:SetSize(T.elvGrid.width, T.elvGrid.utility)
+			bar:SetPoint("BOTTOM", ActionBarAnchor, "BOTTOM", 0, -T.elvGrid.drop-T.elvGrid.utility)
+		else
+			bar:SetAllPoints(ActionBarAnchor)
+		end
 	end
 end
 MultiBarBottomRight:SetParent(bar)
@@ -29,7 +34,9 @@ bar:SetScript("OnEvent", function()
 		local b = _G["MultiBarBottomRightButton"..i]
 		local b2 = _G["MultiBarBottomRightButton"..i-1]
 		b:ClearAllPoints()
-		if C.actionbar.split_bars == true then
+		if T.elvGrid then
+			T.elvGrid.Place(b, i, 5, bar)
+		elseif C.actionbar.split_bars == true then
 			if i == 1 then
 				b:SetPoint("TOPLEFT", SplitBarLeft, "TOPLEFT", 0, 0)
 			elseif i == 4 then
@@ -59,7 +66,7 @@ bar:SetScript("OnEvent", function()
 				end
 			else
 				if i == 1 then
-					b:SetPoint("TOPLEFT", Bar1Holder, 0, 0)
+					b:SetPoint("TOPLEFT", T.referenceLayout and bar or Bar1Holder, 0, 0)
 				else
 					b:SetPoint("LEFT", b2, "RIGHT", T.Scale(C.actionbar.button_space), 0)
 				end

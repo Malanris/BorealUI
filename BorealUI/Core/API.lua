@@ -137,7 +137,7 @@ local function CreateBorder(f, i, o)
 end
 
 local function GetTemplate(t)
-	if t == "ClassColor" then
+	if t == "ClassColor" and not T.elvStyle then
 		borderr, borderg, borderb, bordera = unpack(C.media.classborder_color)
 		backdropr, backdropg, backdropb, backdropa = unpack(C.media.backdrop_color)
 	else
@@ -158,7 +158,14 @@ local function ApplyTemplateBackdrop(frame)
 		})
 		return
 	end
-	if C.skins.shestak_style or T.elvStyle or small then
+	if T.elvStyle then
+		frame:SetBackdrop({
+			bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = Mult,
+			insets = {left = Mult, right = Mult, top = Mult, bottom = Mult},
+		})
+		return
+	end
+	if C.skins.shestak_style or small then
 		frame:SetBackdrop({
 			bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = Mult,
 			insets = {left = -Mult, right = -Mult, top = -Mult, bottom = -Mult},
@@ -179,6 +186,7 @@ local function SetTemplate(f, t)
 
 	if t == "Transparent" then
 		backdropa = C.media.backdrop_alpha
+		if T.elvStyle then backdropr,backdropg,backdropb = .06,.06,.06 end
 		f:CreateBorder(true, true)
 	elseif t == "Overlay" then
 		backdropa = 1
@@ -204,6 +212,7 @@ local function CreatePanel(f, t, w, h, a1, p, a2, x, y)
 
 	if t == "Transparent" then
 		backdropa = C.media.backdrop_alpha
+		if T.elvStyle then backdropr,backdropg,backdropb = .06,.06,.06 end
 		f:CreateBorder(true, true)
 	elseif t == "Overlay" then
 		backdropa = 1
@@ -441,6 +450,11 @@ local function SkinIcon(icon, t, parent)
 end
 
 local function CropIcon(icon)
+	if T.elvStyle then
+		icon:SetTexCoord(.08,.92,.08,.92)
+		icon:SetInside(nil,Mult,Mult)
+		return
+	end
 	icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 	icon:SetInside()
 end

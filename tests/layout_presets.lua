@@ -31,11 +31,11 @@ local function check(value, msg)
 end
 
 local function setup(style, preset, onTop)
-	local T = {realm = "Realm", name = "Player"}
-	local C = {
+	local T = {screenWidth=3440, screenHeight=1440, realm = "Realm", name = "Player"}
+	local C = {general={uiscale=.7},chat={},stats={},nameplate={},
 		skins = {style = style, layout_preset = preset},
 		minimap = {enable = true, on_top = onTop or false, size = 130},
-		actionbar = {enable = true, rightbars = 2, button_size = 25, button_space = 3},
+		actionbar = {enable = true, rightbars = 2, bar7_num=12, bottombars=3, button_size = 25, button_space = 3},
 		unitframe = {boss_on_right = true, arena_on_right = true},
 		media = {
 			blank = "flat", texture = "original",
@@ -63,8 +63,8 @@ T, C = setup("Blizzard UI", "ELVUI")
 check(T.blizzardStyle and not T.elvLayout and T.PositionProfileKey(1) == "1", "Blizzard layout must be untouched")
 T, C = setup("ElvUI")
 check(T.elvStyle and not T.borealStyle and not T.elvLayout, "Style is independent")
-check(C.media.texture == "flat" and C.media.border_color[1] == 0.035, "Flat palette missing")
-check(C.font.action_bars_font_size == 10 and C.font.chat_font == "custom", "Font fallback altered user font")
+check(C.media.texture:find("ElvBar.tga", 1, true) and C.media.border_color[1] == 0, "Flat palette missing")
+check(C.font.action_bars_font_size == 12 and C.font.chat_font == T.borealTextFont, "ElvUI fonts missing")
 check(C.position.minimap[1] == "BOTTOMRIGHT", "Style alone changed coordinates")
 T, C = setup("BorealUI", "ELVUI")
 check(T.borealStyle and T.elvLayout and T.minimapOnTop, "Layout is independent")
@@ -98,6 +98,10 @@ T, C = setup("ElvUI", "BOREAL_DEFAULT", true)
 check(T.CurrentProfile() == original and T.minimapOnTop, "Original layout/position was not recoverable")
 T, C = setup("Bogus", "Bogus")
 check(T.borealStyle and C.skins.layout_preset == "BOREAL_DEFAULT", "Unknown setting fallback broken")
+T, C = setup("ElvUI", "ELVUI")
+check(T.elvGrid and T.elvGrid.lowerCount == 9, "Reference grid missing")
+check(T.PositionProfileKey(1) == "1:ELVUI:Wide", "Combined layout positions missing")
+check(math.abs(T.elvGrid.main*8+7-T.elvGrid.utility*12-11)<.01, "Row widths differ")
 locale = "zhCN"
 T, C = setup("ElvUI", "ELVUI")
 check(not T.borealHeadingFont and C.font.action_bars_font:find("Pixel.ttf", 1, true), "CJK font fallback broken")

@@ -133,6 +133,40 @@ if T.borealStyle then
 	T.StyleFrostFrame(MinimapAnchor, {0.45, 0.69, 0.82, 1})
 elseif T.elvStyle then
 	MinimapAnchor:SetBackdropBorderColor(unpack(C.media.border_color))
+	if T.minimapOnTop then
+		local strip = CreateFrame("Frame",nil,MinimapAnchor)
+		strip:SetTemplate("Default")
+		strip:SetPoint("TOPLEFT",MinimapAnchor,"BOTTOMLEFT",0,-2)
+		strip:SetPoint("TOPRIGHT",MinimapAnchor,"BOTTOMRIGHT",0,-2)
+		strip:SetHeight(22)
+		local zone = strip:CreateFontString(nil,"OVERLAY")
+		local clock = strip:CreateFontString(nil,"OVERLAY")
+		for _,label in ipairs({zone,clock}) do
+			label:SetFont(T.borealHeadingFont or C.media.normal_font,14,"OUTLINE")
+		end
+		clock:SetPoint("RIGHT",-5,0)
+		clock:SetTextColor(unpack(C.media.classborder_color))
+		zone:SetPoint("LEFT",5,0)
+		zone:SetPoint("RIGHT",clock,"LEFT",-5,0)
+		zone:SetJustifyH("LEFT")
+		zone:SetWordWrap(false)
+		local function UpdateStrip()
+			if T.referenceLayout then
+				zone:SetText(GetGuildInfo("player") or NO_GUILD or GUILD)
+				clock:SetText(FRIENDS..": "..C_FriendList.GetNumFriends())
+				return
+			end
+			zone:SetText(GetMinimapZoneText())
+			clock:SetText(date("%H:%M"))
+		end
+		for _,event in ipairs({"PLAYER_ENTERING_WORLD","ZONE_CHANGED","ZONE_CHANGED_INDOORS","ZONE_CHANGED_NEW_AREA"}) do strip:RegisterEvent(event) end
+		strip:SetScript("OnEvent",UpdateStrip)
+		local elapsed = 0
+		strip:SetScript("OnUpdate",function(_,dt)
+			elapsed = elapsed+dt
+			if elapsed >= 5 then elapsed=0; UpdateStrip() end
+		end)
+	end
 end
 
 -- Disable Minimap Cluster
@@ -643,7 +677,7 @@ if T.minimapOnTop then
 			RaidBuffsAnchor:ClearAllPoints()
 			RaidBuffsAnchor:SetPoint("TOPLEFT", MinimapAnchor, "BOTTOMLEFT", 0, -3)
 		end
-		if not positionTable[VehicleAnchor:GetName()] then
+		if not T.borealLayoutScale and not positionTable[VehicleAnchor:GetName()] then
 			VehicleAnchor:ClearAllPoints()
 			VehicleAnchor:SetPoint("TOP", Minimap, "BOTTOM", 0, -27)
 		end

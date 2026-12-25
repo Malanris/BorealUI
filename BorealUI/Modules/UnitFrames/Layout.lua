@@ -14,6 +14,7 @@ if C.unitframe.extra_height_auto then
 	C.unitframe.extra_power_height = C.font.unit_frames_font_size - 8
 end
 T.extraHeight = C.unitframe.extra_health_height + C.unitframe.extra_power_height
+local mainHeight = T.refSize and T.refSize(78) or T.elvStyle and C.unitframe.extra_height_auto and 54 or 27 + T.extraHeight
 
 local player_width = C.unitframe.player_width
 local pet_width = (player_width - 7) / 2
@@ -49,16 +50,21 @@ local function Shared(self, unit)
 	self.backdrop:SetFrameLevel(2)
 
 	-- Health bar
+	local wide = T.referenceLayout and (unit == "player" or unit == "target")
+	local portraitWidth = wide and mainHeight + 2 or 0
+	local gap = wide and mainHeight-T.refSize(22)-T.refSize(25) or 1
 	self.Health = CreateFrame("StatusBar", self:GetName().."_Health", self)
-	if unit == "player" or unit == "target" or unit == "arena" or unit == "boss" then
+	if T.elvStyle and (unit == "player" or unit == "target") then
+		self.Health:SetHeight(wide and T.refSize(22) or mainHeight - 6 - C.unitframe.extra_power_height)
+	elseif unit == "player" or unit == "target" or unit == "arena" or unit == "boss" then
 		self.Health:SetHeight(21 + C.unitframe.extra_health_height)
 	elseif unit == "arenatarget" then
 		self.Health:SetHeight(27 + T.extraHeight)
 	else
 		self.Health:SetHeight(13 + (C.unitframe.extra_health_height / 2))
 	end
-	self.Health:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
-	self.Health:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, 0)
+	self.Health:SetPoint("TOPLEFT", self, "TOPLEFT", unit == "player" and portraitWidth or 0, 0)
+	self.Health:SetPoint("TOPRIGHT", self, "TOPRIGHT", unit == "target" and -portraitWidth or 0, 0)
 	self.Health:SetStatusBarTexture(C.media.texture)
 
 	if C.unitframe.own_color then
@@ -146,12 +152,12 @@ local function Shared(self, unit)
 		-- Power bar
 		self.Power = CreateFrame("StatusBar", self:GetName().."_Power", self)
 		if unit == "player" or unit == "target" or unit == "arena" or unit == "boss" then
-			self.Power:SetHeight(5 + C.unitframe.extra_power_height)
+			self.Power:SetHeight(wide and T.refSize(25) or 5 + C.unitframe.extra_power_height)
 		else
 			self.Power:SetHeight(2)
 		end
-		self.Power:SetPoint("TOPLEFT", self.Health, "BOTTOMLEFT", 0, -1)
-		self.Power:SetPoint("TOPRIGHT", self.Health, "BOTTOMRIGHT", 0, -1)
+		self.Power:SetPoint("TOPLEFT", self.Health, "BOTTOMLEFT", 0, -gap)
+		self.Power:SetPoint("TOPRIGHT", self.Health, "BOTTOMRIGHT", 0, -gap)
 		self.Power:SetStatusBarTexture(C.media.texture)
 
 		self.Power.frequentUpdates = true
@@ -237,7 +243,58 @@ local function Shared(self, unit)
 	end
 
 	-- Names and level
-	if unit ~= "player" then
+	if T.elvStyle and (unit == "player" or unit == "target") then
+		local playerFrame = unit == "player"
+		local side = playerFrame and "LEFT" or "RIGHT"
+		local opposite = playerFrame and "RIGHT" or "LEFT"
+		local pad = playerFrame and 5 or -5
+		local label = T.SetFontString(wide and self.Power or self.Health,C.font.unit_frames_font,C.font.unit_frames_font_size,"OUTLINE")
+		label:SetPoint(side,self.Health,side,pad,0)
+		label:SetPoint(opposite,self.Health,"CENTER",0,0)
+		label:SetJustifyH(side)
+		if wide then
+			label:ClearAllPoints()
+			label:SetPoint("CENTER",self.Power)
+			label:SetWidth((player_width-portraitWidth)*.6)
+			label:SetJustifyH("CENTER")
+		end
+		label:SetWordWrap(false)
+		self:Tag(label,"[NameLong]")
+		if not playerFrame then
+			self.Info = label
+			self.Level = T.SetFontString(self.Power,C.font.unit_frames_font,C.font.unit_frames_font_size,"OUTLINE")
+			self.Level:SetPoint("RIGHT",self.Power,"RIGHT",-4,0)
+			self:Tag(self.Level,"[cpoints] [Threat] [DiffColor][level][shortclassification]")
+		end
+		for _, text in ipairs({self.Health.value,self.Health.short_value}) do
+			text:ClearAllPoints()
+			text:SetPoint(opposite,self.Health,opposite,-pad,0)
+		end
+		if wide then
+			for _, bar in ipairs({self.Health,self.Power}) do
+				if bar.value then bar.value:Hide() end
+				if bar.short_value then bar.short_value:Hide() end
+			end
+			-- Draw above the opaque unit backdrop, independently of bar visibility.
+			local infoRow = CreateFrame("Frame", nil, self)
+			infoRow:SetFrameLevel(math.max(self.backdrop:GetFrameLevel(), self.Health:GetFrameLevel(), self.Power:GetFrameLevel()) + 1)
+			infoRow:SetPoint("TOPLEFT", self.Health, "BOTTOMLEFT", 0, -1)
+			infoRow:SetPoint("BOTTOMRIGHT", self.Power, "TOPRIGHT", 0, 0)
+			local function percent(side, x, tag, r, g, b)
+				local text = T.SetFontString(infoRow,C.font.unit_frames_font,C.font.unit_frames_font_size,"OUTLINE")
+				text:SetPoint(side,infoRow,side,x,0)
+				text:SetTextColor(r,g,b)
+				self:Tag(text,tag)
+			end
+			percent("LEFT",4,"[perhp]%",.4,1,.35)
+			percent("RIGHT",-4,"[perpp]%",.25,.7,1)
+		end
+		local divider = self.Health:CreateTexture(nil,"OVERLAY")
+		divider:SetColorTexture(0,0,0,1)
+		divider:SetPoint("TOPLEFT",self.Health,"BOTTOMLEFT")
+		divider:SetPoint("TOPRIGHT",self.Health,"BOTTOMRIGHT")
+		divider:SetHeight(1)
+	elseif unit ~= "player" then
 		self.Info = T.SetFontString(self.Health, C.font.unit_frames_font, C.font.unit_frames_font_size, C.font.unit_frames_font_style)
 		self.Info:SetWordWrap(false)
 		if unit ~= "arenatarget" then
@@ -785,7 +842,15 @@ local function Shared(self, unit)
 			end
 			self.Portrait:SetHeight(C.unitframe.portrait_height)
 			self.Portrait:SetWidth(C.unitframe.portrait_width)
-			if unit == "player" then
+			if wide then
+				local side = unit == "player" and "LEFT" or "RIGHT"
+				self.Portrait:SetSize(mainHeight-4,mainHeight-4)
+				self.Portrait:SetPoint(side,self,side,unit == "player" and 2 or -2,0)
+			elseif T.elvStyle and T.elvLayout and C.unitframe.portrait_type ~= "OVERLAY" then
+				local side = unit == "player" and "RIGHT" or "LEFT"
+				self.Portrait:SetSize(mainHeight-2,mainHeight-2)
+				self.Portrait:SetPoint(side,self,unit == "player" and "LEFT" or "RIGHT",unit == "player" and -7 or 7,0)
+			elseif unit == "player" then
 				self.Portrait:SetPoint(unpack(C.position.unitframes.player_portrait))
 			elseif unit == "target" then
 				self.Portrait:SetPoint(unpack(C.position.unitframes.target_portrait))
@@ -796,8 +861,14 @@ local function Shared(self, unit)
 			end
 
 			self.Portrait:CreateBackdrop("Transparent")
-			self.Portrait.backdrop:SetPoint("TOPLEFT", -2 - T.mult, 2 + T.mult)
-			self.Portrait.backdrop:SetPoint("BOTTOMRIGHT", 2 + T.mult, -2 - T.mult)
+			if wide then
+				self.Portrait.backdrop:ClearAllPoints()
+				self.Portrait.backdrop:SetPoint("TOPLEFT",self.Portrait,"TOPLEFT",-2,2)
+				self.Portrait.backdrop:SetPoint("BOTTOMRIGHT",self.Portrait,"BOTTOMRIGHT",2,-2)
+			else
+				self.Portrait.backdrop:SetPoint("TOPLEFT", -2 - T.mult, 2 + T.mult)
+				self.Portrait.backdrop:SetPoint("BOTTOMRIGHT", 2 + T.mult, -2 - T.mult)
+			end
 
 			self.Portrait.Icon = self.Portrait:CreateTexture(nil, "ARTWORK")
 			self.Portrait.Icon:SetInside(self.Portrait.backdrop)
@@ -1349,11 +1420,11 @@ oUF:RegisterStyle("Shestak", Shared)
 
 local player = oUF:Spawn("player", "oUF_Player")
 player:SetPoint(unpack(C.position.unitframes.player))
-player:SetSize(player_width, 27 + T.extraHeight)
+player:SetSize(player_width, mainHeight)
 
 local target = oUF:Spawn("target", "oUF_Target")
 target:SetPoint(unpack(C.position.unitframes.target))
-target:SetSize(player_width, 27 + T.extraHeight)
+target:SetSize(player_width, mainHeight)
 
 if C.unitframe.show_pet then
 	local pet = oUF:Spawn("pet", "oUF_Pet")

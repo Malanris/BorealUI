@@ -70,6 +70,26 @@ local function LoadSkin()
 			QuestFrameAcceptButton, QuestFrameCompleteButton, QuestFrameCompleteQuestButton,
 			QuestFrameDeclineButton, QuestFrameGoodbyeButton, QuestFrameGreetingGoodbyeButton,
 		}
+		local pages = {QuestDetailScrollFrame, QuestProgressScrollFrame, QuestRewardScrollFrame, QuestGreetingScrollFrame}
+		-- Preserve each page's original text width and top inset. Let the footer
+		-- define the lower edge so the last reward remains reachable by scrolling.
+		local function FitPage(page)
+			if not page:IsVisible() then return end
+			local top, left = page:GetTop(), page:GetLeft()
+			if not top or not left or not QuestFrame:GetTop() then return end
+			local x, y = left - QuestFrame:GetLeft(), top - QuestFrame:GetTop()
+			local width = page:GetWidth()
+			page:ClearAllPoints()
+			page:SetPoint("TOPLEFT", QuestFrame, "TOPLEFT", x, y)
+			page:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", x - 5, 8)
+			page:SetWidth(width)
+
+			local bar = page.ScrollBar
+			bar:ClearAllPoints()
+			bar:SetPoint("TOP", QuestFrame, "TOPRIGHT", -20, y)
+			bar:SetPoint("BOTTOM", footer, "TOPRIGHT", -15, 8)
+		end
+
 		local pending
 		local function QueueButtonLayout()
 			if pending then return end
@@ -77,6 +97,7 @@ local function LoadSkin()
 			C_Timer.After(0, function()
 				pending = false
 				if not QuestFrame:IsShown() then return end
+				for _, page in ipairs(pages) do FitPage(page) end
 				local shown, width = {}, 0
 				local gap = 10
 				for _, button in ipairs(buttons) do
@@ -92,6 +113,9 @@ local function LoadSkin()
 					offset = offset + button:GetWidth() + gap
 				end
 			end)
+		end
+		for _, page in ipairs(pages) do
+			page:HookScript("OnShow", QueueButtonLayout)
 		end
 		QuestFrame:HookScript("OnShow", QueueButtonLayout)
 		for _, button in ipairs(buttons) do

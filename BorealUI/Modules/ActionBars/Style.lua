@@ -73,7 +73,7 @@ local function StyleNormalButton(button, size)
 
 		if not isExtraAction then
 			count:ClearAllPoints()
-			count:SetPoint("BOTTOMRIGHT", 0, 2)
+			count:SetPoint("BOTTOMRIGHT", T.elvStyle and -2 or 0, 2)
 			count:SetFont(C.font.action_bars_font, C.font.action_bars_font_size, C.font.action_bars_font_style)
 			count:SetShadowOffset(C.font.action_bars_font_shadow and 1 or 0, C.font.action_bars_font_shadow and -1 or 0)
 			count:SetHeight(C.font.action_bars_font_size)
@@ -96,7 +96,7 @@ local function StyleNormalButton(button, size)
 
 		if C.actionbar.hotkey == true then
 			hotkey:ClearAllPoints()
-			hotkey:SetPoint("TOPRIGHT", 0, -1)
+			hotkey:SetPoint("TOPRIGHT", T.elvStyle and -2 or 0, -1)
 			hotkey:SetFont(C.font.action_bars_font, C.font.action_bars_font_size, C.font.action_bars_font_style)
 			hotkey:SetShadowOffset(C.font.action_bars_font_shadow and 1 or 0, C.font.action_bars_font_shadow and -1 or 0)
 			hotkey:SetWidth(C.actionbar.button_size - 1)
@@ -295,13 +295,13 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function(self)
 	for i = 1, 12 do
-		StyleNormalButton(_G["ActionButton"..i], C.actionbar.editor and C.actionbar.bar1_size)
-		StyleNormalButton(_G["MultiBarBottomLeftButton"..i], C.actionbar.editor and C.actionbar.bar2_size)
+		StyleNormalButton(_G["ActionButton"..i], T.elvGrid and i <= 8 and T.elvGrid.main or C.actionbar.editor and C.actionbar.bar1_size)
+		StyleNormalButton(_G["MultiBarBottomLeftButton"..i], T.elvGrid and i <= 8 and T.elvGrid.main or C.actionbar.editor and C.actionbar.bar2_size)
 		StyleNormalButton(_G["MultiBarLeftButton"..i], C.actionbar.editor and C.actionbar.bar3_size)
 		StyleNormalButton(_G["MultiBarRightButton"..i], C.actionbar.editor and C.actionbar.bar4_size)
-		StyleNormalButton(_G["MultiBarBottomRightButton"..i], C.actionbar.editor and C.actionbar.bar5_size)
+		StyleNormalButton(_G["MultiBarBottomRightButton"..i], T.elvGrid and i <= 12 and T.elvGrid.utility or C.actionbar.editor and C.actionbar.bar5_size)
 		StyleNormalButton(_G["MultiBar5Button"..i], C.actionbar.editor and C.actionbar.bar6_size)
-		StyleNormalButton(_G["MultiBar6Button"..i], C.actionbar.bar7_size)
+		StyleNormalButton(_G["MultiBar6Button"..i], T.elvGrid and i > 9 and C.actionbar.button_size or C.actionbar.bar7_size)
 		StyleNormalButton(_G["MultiBar7Button"..i], C.actionbar.bar8_size)
 	end
 
@@ -378,7 +378,7 @@ if C.actionbar.hotkey == true then
 
 		if not pass then
 			hotkey:ClearAllPoints()
-			hotkey:SetPoint("TOPRIGHT", 0, -1)
+			hotkey:SetPoint("TOPRIGHT", T.elvStyle and -2 or 0, -1)
 			hotkey:SetWidth(self:GetWidth() - 1)
 			hotkey:SetHeight(C.font.action_bars_font_size)
 		end

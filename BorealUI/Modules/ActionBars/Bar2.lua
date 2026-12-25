@@ -25,7 +25,9 @@ bar:SetScript("OnEvent", function()
 		local b = _G["MultiBarBottomLeftButton"..i]
 		local b2 = _G["MultiBarBottomLeftButton"..i-1]
 		b:ClearAllPoints()
-		if C.actionbar.editor then
+		if T.elvGrid then
+			T.elvGrid.Place(b, i, 2, bar)
+		elseif C.actionbar.editor then
 			if i <= C.actionbar.bar2_num then
 				if i == 1 then
 					b:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)

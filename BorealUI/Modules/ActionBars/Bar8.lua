@@ -9,7 +9,7 @@ local bar = CreateFrame("Frame", "Bar8Holder", UIParent)
 local NumRow = ceil(C.actionbar.bar8_num / C.actionbar.bar8_row)
 bar:SetWidth((C.actionbar.bar8_size * C.actionbar.bar8_row) + (C.actionbar.button_space * (C.actionbar.bar8_row - 1)))
 bar:SetHeight((C.actionbar.bar8_size * NumRow) + (C.actionbar.button_space * (NumRow - 1)))
-bar:SetPoint("BOTTOM", Bar7Holder or ActionBarAnchor, "TOP", 0, 3)
+bar:SetPoint("BOTTOM", T.referenceLayout and ActionBarAnchor or Bar7Holder or ActionBarAnchor, "TOP", 0, 3)
 MultiBar7:SetParent(bar)
 
 bar:RegisterEvent("PLAYER_ENTERING_WORLD")

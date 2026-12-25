@@ -416,6 +416,123 @@ local function GetUnitToken(tt)
 	end
 end
 
+-- Keep quest credit local to this session and specific to each creature ID.
+local AddQuestCredit
+do
+	local progress, titles, credits, names = {}, {}, {}, {}
+	local deaths, seen = {}, {}
+	local function Creature(unit)
+		local guid = UnitGUID(unit)
+		if canaccessvalue(guid) and guid then
+			return guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"), guid
+		end
+	end
+
+	local function Measure(id, delta, time)
+		C_Timer.After(0.8, function()
+			local npc
+			for _, death in ipairs(deaths) do
+				if math.abs(time - death.time) <= 1 then
+					if npc then return end
+					npc = death.npc
+				end
+			end
+			if not npc or not progress[id] then return end
+			local cache = credits[id] or {}
+			credits[id] = cache
+			if cache[npc] and cache[npc].exact then return end
+			local entry = cache[npc] or {total = 0, count = 0}
+			entry.total, entry.count = entry.total + delta, entry.count + 1
+			cache[npc] = entry
+		end)
+	end
+
+	local function Refresh(reset)
+		local nextProgress, nextTitles = {}, {}
+		for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+			local id = C_QuestLog.GetQuestIDForLogIndex(i)
+			if canaccessvalue(id) and id and id > 0 then
+				local value = GetQuestProgressBarPercent(id)
+				local title = C_QuestLog.GetTitleForLogIndex(i)
+				if canaccessvalue(value) and type(value) == "number" and canaccessvalue(title) and title then
+					nextProgress[id], nextTitles[title], names[id] = value, id, title
+					local old = progress[id]
+					if not reset and old and value > old and value < 100 then
+						Measure(id, value - old, GetTime())
+					end
+				end
+			end
+		end
+		progress, titles = nextProgress, nextTitles
+	end
+
+	local tracker = CreateFrame("Frame")
+	tracker:RegisterEvent("PLAYER_ENTERING_WORLD")
+	tracker:RegisterEvent("QUEST_LOG_UPDATE")
+	tracker:RegisterEvent("UNIT_HEALTH")
+	tracker:RegisterEvent("UNIT_FLAGS")
+	local pending
+	tracker:SetScript("OnEvent", function(_, event, unit)
+		if event == "PLAYER_ENTERING_WORLD" then
+			deaths, seen = {}, {}
+			Refresh(true)
+		elseif event == "QUEST_LOG_UPDATE" then
+			if pending then return end
+			pending = true
+			C_Timer.After(0.1, function()
+				pending = false
+				Refresh(false)
+			end)
+		elseif canaccessvalue(unit) and unit and (unit == "target" or unit == "mouseover" or unit:match("^nameplate")) then
+			local dead = UnitIsDead(unit)
+			if not canaccessvalue(dead) or not dead then return end
+			local npc, guid = Creature(unit)
+			if not npc or seen[guid] then return end
+			local now = GetTime()
+			while deaths[1] and now - deaths[1].time > 5 do
+				seen[table.remove(deaths, 1).guid] = nil
+			end
+			seen[guid] = true
+			deaths[#deaths+1] = {time = now, npc = npc, guid = guid}
+		end
+	end)
+
+	function AddQuestCredit(tt, unit, lines)
+		local npc = Creature(unit)
+		if not npc then return end
+		local id, candidates = nil, {}
+		for i = 2, lines do
+			local label = _G["GameTooltipTextLeft"..i]
+			local text = label and label:GetText()
+			if not canaccessvalue(text) then return end
+			if text then
+				text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%s*(.-)%s*$")
+				if titles[text] then
+					id = titles[text]
+				elseif id then
+					local bonus = text:match("%+%s*(%d+[.,]?%d*)%s*%%")
+					if bonus then
+						credits[id] = credits[id] or {}
+						credits[id][npc] = {exact = bonus}
+						candidates[id] = nil
+						id = nil
+					elseif text:find("%d%s*%%") then
+						candidates[id] = true
+					end
+				end
+			end
+		end
+		for quest in pairs(candidates) do
+			local entry = credits[quest] and credits[quest][npc]
+			if entry and progress[quest] < 100 then
+				local amount = entry.exact and "+"..entry.exact or ("~+%.2f"):format(entry.total / entry.count)
+				local prefix = GetLocale() == "ruRU" and "За убийство" or "Per kill"
+				tt:AddLine(("%s (%s): %s%%"):format(prefix, names[quest], amount), 0.3, 1, 0.85, true)
+			end
+		end
+	end
+end
+
 local OnTooltipSetUnit = function(self)
 	if self ~= GameTooltip or self:IsForbidden() then return end
 	local lines = self:NumLines()
@@ -542,6 +659,7 @@ local OnTooltipSetUnit = function(self)
 		end
 	end
 
+	if not isPlayer then AddQuestCredit(self, unit, lines) end
 	if C.tooltip.mount and isPlayer then T.MountSource(self, unit) end
 end
 

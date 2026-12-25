@@ -21,13 +21,17 @@ local function CheckTextForQuest(text)
 	if x and y then
 		return floor(y - x)
 	elseif not strmatch(text, ThreatTooltip) then
-		local progress = tonumber(strmatch(text, "([%d%.]+)%%"))
+		-- Ignore per-kill bonuses such as (+2.50%), including separate tooltip lines.
+		local totals = text:gsub("%+%s*%d+[.,]?%d*%s*%%", "")
+		local value = strmatch(totals, "(%d+[.,]?%d*)%s*%%")
+		local progress = value and tonumber((value:gsub(",", ".")))
 		if progress and progress <= 100 then
 			return ceil(100 - progress), true
 		end
 	end
 end
 
+local tracked = setmetatable({}, {__mode = "k"})
 local function GetQuests(unitID)
 	local _, instanceType = IsInInstance()
 	if instanceType == "arena" or instanceType == "pvp" or instanceType == "raid" or C_ChallengeMode.IsChallengeModeActive() then return end
@@ -49,7 +53,7 @@ local function GetQuests(unitID)
 			local count, percent = CheckTextForQuest(text)
 
 			-- this line comes from one line up in the tooltip
-			local activeQuest = QuestIcon.activeQuests[text]
+			local activeQuest = QuestIcon.activeQuests[text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")]
 			if activeQuest then activeID = activeQuest end
 
 			if count then
@@ -75,6 +79,8 @@ local function GetQuests(unitID)
 				if not QuestList then QuestList = {} end
 				QuestList[#QuestList + 1] = {
 					isPercent = percent,
+					questID = activeID,
+					objective = percent and text:match("^(.-)%d+[.,]?%d*%s*%%"),
 					itemTexture = texture,
 					objectiveCount = count,
 					questType = type or "DEFAULT",
@@ -88,6 +94,7 @@ local function GetQuests(unitID)
 end
 
 local function hideIcons(element)
+	tracked[element] = nil
 	element:Hide()
 	element.Border:Hide()
 	element.Item:Hide()
@@ -137,9 +144,11 @@ local function Update(self, event, arg1)
 			if C.nameplate.quests then
 				element:Show()
 				if isPercent then
+					tracked[element] = quest
 					element.Text:SetFormattedText("%d%%", objectiveCount)
 					element.Text:SetTextColor(0.2, 1, 1)
 				else
+					tracked[element] = nil
 					element.Text:SetText(objectiveCount)
 					element.Text:SetTextColor(1, 0.82, 0)
 				end
@@ -160,12 +169,50 @@ local function Update(self, event, arg1)
 	end
 end
 
+local QueueSync
 local function Path(self, ...)
+	QueueSync()
 	return (self.QuestIcon.Override or Update) (self, ...)
 end
 
 local function ForceUpdate(element)
 	return Path(element.__owner, "ForceUpdate", element.__owner.unit)
+end
+
+-- Quest tooltips can lag behind the log by one kill. Read each bar once
+-- after the event burst, then update all visible plates for that objective.
+local pending
+local function SyncProgress()
+	pending = false
+	local remaining, fallback = {}, {}
+	for element, quest in pairs(tracked) do
+		if element:IsVisible() then
+			local id = quest.questID
+			local key = id or (quest.objective ~= "" and quest.objective)
+			if id and not remaining[id] and GetQuestProgressBarPercent then
+				local value = GetQuestProgressBarPercent(id)
+				if canaccessvalue(value) and type(value) == "number" and value > 0 and value <= 100 then
+					remaining[id] = ceil(100 - value)
+				end
+			end
+			if key then
+				-- Bonus objectives may have no quest log entry.
+				fallback[key] = math.min(fallback[key] or 100, quest.objectiveCount)
+			end
+		end
+	end
+	for element, quest in pairs(tracked) do
+		local count = remaining[quest.questID] or fallback[quest.questID or quest.objective]
+		if count and element:IsVisible() then
+			element.Text:SetFormattedText("%d%%", count)
+		end
+	end
+end
+
+QueueSync = function()
+	if pending then return end
+	pending = true
+	C_Timer.After(0.2, SyncProgress)
 end
 
 local function Enable(self)
@@ -197,9 +244,13 @@ end
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("QUEST_ACCEPTED")
+frame:RegisterEvent("QUEST_WATCH_UPDATE")
+frame:RegisterEvent("QUEST_LOG_UPDATE")
 frame:RegisterEvent("QUEST_REMOVED")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function(self, event)
+	QueueSync()
+	if event == "QUEST_WATCH_UPDATE" then return end
 	wipe(QuestIcon.activeQuests)
 
 	for i = 1, C_QuestLog.GetNumQuestLogEntries() do
@@ -210,9 +261,6 @@ frame:SetScript("OnEvent", function(self, event)
 		end
 	end
 
-	if event == "PLAYER_ENTERING_WORLD" then
-		self:UnregisterEvent(event)
-	end
 end)
 
 oUF:AddElement("QuestIcon", Path, Enable, Disable)

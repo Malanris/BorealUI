@@ -41,7 +41,7 @@ T.MoverFrames = {
 	SplitBarLeft,
 	SplitBarRight,
 	UIWidgetPowerBarAnchor,
-	ChatFrameRightAnchor,
+	ChatFrameRightAnchor or BorealLootFeed,
 	PrivateAnchor
 }
 
