@@ -1584,7 +1584,7 @@ SLASH_TEST_UF4 = "/еуыега"
 ----------------------------------------------------------------------------------------
 --	Player line
 ----------------------------------------------------------------------------------------
-if C.unitframe.lines then
+if C.unitframe.lines and not T.elvStyle then
 	local HorizontalPlayerLine = CreateFrame("Frame", "HorizontalPlayerLine", oUF_Player)
 	HorizontalPlayerLine:CreatePanel("ClassColor", player_width + 11, 1, "TOPLEFT", "oUF_Player", "BOTTOMLEFT", -5, -5)
 	local trim = C.skins.shestak_style and C.media.classborder_color or C.media.border_color
@@ -1598,7 +1598,7 @@ end
 ----------------------------------------------------------------------------------------
 --	Target line
 ----------------------------------------------------------------------------------------
-if C.unitframe.lines then
+if C.unitframe.lines and not T.elvStyle then
 	local HorizontalTargetLine = CreateFrame("Frame", "HorizontalTargetLine", oUF_Target)
 	HorizontalTargetLine:CreatePanel("ClassColor", player_width + 11, 1, "TOPRIGHT", "oUF_Target", "BOTTOMRIGHT", 5, -5)
 	HorizontalTargetLine:RegisterEvent("PLAYER_TARGET_CHANGED")
@@ -1644,7 +1644,7 @@ local function adjustAnchor(offset)
 	target:SetPoint(C.position.unitframes.target[1], C.position.unitframes.target[2], C.position.unitframes.target[3], C.position.unitframes.target[4], C.position.unitframes.target[5] + offset)
 end
 
-if C.raidframe.auto_position == "DYNAMIC" then
+if not T.elvLayout and C.raidframe.auto_position == "DYNAMIC" then
 	local prevNum = 5
 	local function Reposition(self, event)
 		if (C.raidframe.layout == "HEAL" or C.raidframe.layout == "AUTO") and not C.raidframe.raid_groups_vertical then
@@ -1697,7 +1697,7 @@ if C.raidframe.auto_position == "DYNAMIC" then
 		frame:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
 	end
 	frame:SetScript("OnEvent", Reposition)
-elseif C.raidframe.auto_position == "STATIC" then
+elseif not T.elvLayout and C.raidframe.auto_position == "STATIC" then
 	local function Reposition(self)
 		if (C.raidframe.layout == "HEAL" or C.raidframe.layout == "AUTO") and not C.raidframe.raid_groups_vertical and C.raidframe.raid_groups >= 5 then
 			local offset = (C.raidframe.raid_groups - 5) * (C.raidframe.heal_raid_height + 7) + ((C.raidframe.raid_groups - ((C.raidframe.raid_groups - 5))) * (C.raidframe.heal_raid_height - 26))

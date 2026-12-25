@@ -19,6 +19,10 @@ BorealUI is a World of Warcraft Retail interface based on ShestakUI. It gives ac
 - **Druid Flight Form** — an optional button that lets you recast Travel Form with a middle click when switching from ground form to flight is possible.
 - **Profiles and layout** — move interface elements, assign keybindings, and export settings from the in-game configuration panel.
 
+### ElvUI-inspired appearance and layout
+
+Open `/cfg` → **Skins**. Select **ElvUI** under **Interface style** for dark flat frames, square icons and plain status bars. Independently select **ElvUI** under **Layout preset** for the classic centered combat layout, top-right minimap and left-side group frames. Apply to reload. Existing enabled modules, dimensions, bindings and automation remain unchanged; turn on chat backgrounds and the second chat frame in Chat if desired. Each preset has its own `/moveui` positions; choose **Original** to return to the previous placement. Layout exports/imports apply to the active preset. Blizzard UI ignores the preset. No ElvUI installation required.
+
 ### Installation
 
 1. On GitHub, select **Code → Download ZIP** and extract the archive.
@@ -49,6 +53,10 @@ BorealUI — интерфейс для World of Warcraft Retail на базе Sh
 - **Авторозыгрыш добычи** — отдельный режим для зелёных, синих и фиолетовых предметов и фильтр по привязке БоЕ или БоП. По умолчанию авторозыгрыш выключен.
 - **Летающий облик друида** — опциональная кнопка для повторного применения «Походного облика» средним кликом, когда можно перейти из наземной формы в летающую.
 - **Профили и расположение** — можно перемещать элементы интерфейса, назначать клавиши наведением и экспортировать настройки из игры.
+
+### Оформление и расположение в стиле ElvUI
+
+Откройте `/cfg` → **Стилизация**. Выберите **ElvUI** в «Стиль интерфейса» для плоских тёмных рамок, квадратных иконок и однотонных полос. Независимо выберите **ElvUI** в «Пресет расположения» для центральных боевых панелей, миникарты в правом верхнем углу и группы слева. Нажмите «Применить». Размеры, включённые модули, привязки клавиш и автоматизация не меняются; фон и второе окно чата можно включить отдельно. Перемещения `/moveui` сохраняются для каждого пресета; «Исходный» вернёт прежнюю раскладку. Экспорт и импорт перемещений относятся к активному пресету. Стиль Blizzard UI игнорирует пресет. Устанавливать сам ElvUI не требуется.
 
 ### Установка
 

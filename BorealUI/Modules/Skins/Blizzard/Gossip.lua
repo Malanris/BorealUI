@@ -80,7 +80,7 @@ local function LoadSkin()
 	friendship:CreateBackdrop("Overlay")
 	if friendship.icon then friendship.icon:SetPoint("TOPLEFT", -30, 7) end
 
-	if not C.skins.shestak_style then
+	if T.borealStyle then
 		local header, footer = T.StyleQuestDialog(GossipFrame, GossipFrameTitleText)
 		goodbye:ClearAllPoints()
 		goodbye:SetPoint("CENTER", footer)

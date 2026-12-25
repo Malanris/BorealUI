@@ -16,7 +16,7 @@ end
 
 local Fane = CreateFrame("Frame")
 local legacy = C.skins.shestak_style
-local accent = legacy and C.media.classborder_color or {0.58, 0.82, 0.94}
+local accent = (legacy or T.elvStyle) and {C.media.classborder_color[1], C.media.classborder_color[2], C.media.classborder_color[3]} or {0.58, 0.82, 0.94}
 
 local updateFS = function(self, _, ...)
 	local fstring = self:GetFontString()

@@ -491,6 +491,8 @@ end
 
 -- DropDown
 local DropDownText = {
+	["BOREAL_DEFAULT"] = L.skins_layout_preset_default,
+	["ELVUI"] = L.skins_layout_preset_elvui,
 	["BOE"] = L.automation_loot_roll_boe,
 	["BOP"] = L.automation_loot_roll_bop,
 	["BOE_BOP"] = L.automation_loot_roll_both,

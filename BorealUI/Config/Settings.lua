@@ -55,6 +55,7 @@ end
 ----------------------------------------------------------------------------------------
 C["skins"] = {
 	["style"] = "BorealUI",
+	["layout_preset"] = "BOREAL_DEFAULT",			-- Independent default position preset
 	["blizzard_frames"] = false,				-- Blizzard frames skin
 	["bubbles"] = true,							-- Skin Blizzard chat bubbles
 	["minimap_buttons"] = false,				-- Skin addons icons on minimap

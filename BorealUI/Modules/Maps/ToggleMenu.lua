@@ -185,7 +185,7 @@ function ToggleMenu_Toggle()
 		TTMenuBackground:Hide()
 	else
 		TTMenuAddOnBackground:Show()
-		if not C.minimap.on_top then TTOpenMenuBackground:FadeOut() end
+		if not T.minimapOnTop then TTOpenMenuBackground:FadeOut() end
 	end
 end
 
@@ -267,7 +267,7 @@ OpenMenuBG:HookScript("OnEnter", function(self)
 	end
 end)
 OpenMenuBG:HookScript("OnLeave", function(self)
-	if not C.minimap.on_top then self:FadeOut() end
+	if not T.minimapOnTop then self:FadeOut() end
 end)
 
 Text = OpenMenuBG:CreateFontString(nil, "OVERLAY")
@@ -275,7 +275,7 @@ Text:SetFont(C.media.pixel_font, C.media.pixel_font_size, C.media.pixel_font_sty
 Text:SetPoint("CENTER", OpenMenuBG, 0, 0)
 Text:SetText("+ + +")
 Text:SetTextColor(0.3, 0.3, 0.9)
-if not C.minimap.on_top then OpenMenuBG:FadeOut() end
+if not T.minimapOnTop then OpenMenuBG:FadeOut() end
 
 local expandbutton = CreateFrame("Button", "AddonMenuExpandButton", AddonBG)
 expandbutton:CreatePanel("Overlay", buttonwidth(1), buttonheight(1) / 2, "TOP", AddonBG, "TOP", 0, buttonspacing(-1))
@@ -509,7 +509,7 @@ refreshAddOnMenu()
 ----------------------------------------------------------------------------------------
 --	Position the launcher and lists for a minimap at the top of the screen.
 ----------------------------------------------------------------------------------------
-if C.minimap.on_top then
+if T.minimapOnTop then
 	MenuBG:ClearAllPoints()
 	AddonBG:ClearAllPoints()
 	AddonBG:SetPoint("TOPRIGHT", MenuBG, "TOPRIGHT", 0, 0)

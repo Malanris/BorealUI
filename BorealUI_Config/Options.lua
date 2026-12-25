@@ -951,10 +951,10 @@ do
 			Serialized = C_EncodingUtil.SerializeCBOR(BorealUIOptionsPerChar[i])
 		elseif profileVar == "Mover" then
 			local i = tostring(BorealUIOptionsGlobal["Current_Profile"])
-			Serialized = C_EncodingUtil.SerializeCBOR(BorealUIPositions[i])
+			Serialized = C_EncodingUtil.SerializeCBOR(BorealUIPositions[T.PositionProfileKey(i)] or {})
 		elseif profileVar == "Mover_Personal" then
 			local i = tostring(BorealUIOptionsGlobal[realm]["Current_Profile"][name])
-			Serialized = C_EncodingUtil.SerializeCBOR(BorealUIPositionsPerChar[i])
+			Serialized = C_EncodingUtil.SerializeCBOR((BorealUIPositionsPerChar or {})[T.PositionProfileKey(i)] or {})
 		end
 
 		local Compressed = C_EncodingUtil.CompressString(Serialized, Enum.CompressionMethod.Deflate, Enum.CompressionLevel.Default)
@@ -995,10 +995,11 @@ do
 						BorealUIOptionsPerChar[i] = Table
 					elseif profileVar == "Mover" then
 						local i = tostring(BorealUIOptionsGlobal["Current_Profile"])
-						BorealUIPositions[i] = Table
+						BorealUIPositions[T.PositionProfileKey(i)] = Table
 					elseif profileVar == "Mover_Personal" then
 						local i = tostring(BorealUIOptionsGlobal[realm]["Current_Profile"][name])
-						BorealUIPositionsPerChar[i] = Table
+						BorealUIPositionsPerChar = BorealUIPositionsPerChar or {}
+						BorealUIPositionsPerChar[T.PositionProfileKey(i)] = Table
 					end
 					ReloadUI()
 				else
@@ -1445,12 +1446,16 @@ end
 do
 	local parent = BorealUIOptionsPanel.skins
 
-	local style = ns.CreateDropDown(parent, "style", true, nil, {"BorealUI", "ShestakUI", "Blizzard UI"})
+	local style = ns.CreateDropDown(parent, "style", true, nil, {"BorealUI", "ShestakUI", "ElvUI", "Blizzard UI"})
 	UIDropDownMenu_SetWidth(style, 125)
 	style:SetPoint("TOPLEFT", parent.subText, "BOTTOMLEFT", -15, -8)
 
+	local layout_preset = ns.CreateDropDown(parent, "layout_preset", true, nil, {"BOREAL_DEFAULT", "ELVUI"})
+	UIDropDownMenu_SetWidth(layout_preset, 125)
+	layout_preset:SetPoint("TOPLEFT", style, "BOTTOMLEFT", 0, -6)
+
 	local blizzard_frames = ns.CreateCheckBox(parent, "blizzard_frames")
-	blizzard_frames:SetPoint("TOPLEFT", style, "BOTTOMLEFT", 15, -4)
+	blizzard_frames:SetPoint("TOPLEFT", layout_preset, "BOTTOMLEFT", 15, -4)
 
 	local bubbles = ns.CreateCheckBox(parent, "bubbles")
 	bubbles:SetPoint("TOPLEFT", blizzard_frames, "BOTTOMLEFT", 0, 0)

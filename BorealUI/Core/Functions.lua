@@ -276,32 +276,6 @@ T.IsFramePositionedLeft = function(frame)
 	return positionedLeft
 end
 
-T.CurrentProfile = function(reset)
-	if not BorealUIOptionsGlobal then return {} end	-- prevent error when disable BorealUI_Config
-	if BorealUIOptionsGlobal[T.realm][T.name] then
-		if BorealUIPositionsPerChar == nil then
-			BorealUIPositionsPerChar = BorealUIPositions
-		end
-		if not BorealUIPositionsPerChar then return {} end
-		local i = tostring(BorealUIOptionsGlobal[T.realm]["Current_Profile"][T.name])
-		BorealUIPositionsPerChar[i] = BorealUIPositionsPerChar[i] or {}
-		if reset then
-			BorealUIPositionsPerChar[i] = {}
-		else
-			return BorealUIPositionsPerChar[i]
-		end
-	else
-		if not BorealUIPositions then return {} end
-		local i = tostring(BorealUIOptionsGlobal["Current_Profile"])
-		BorealUIPositions[i] = BorealUIPositions[i] or {}
-		if reset then
-			BorealUIPositions[i] = {}
-		else
-			return BorealUIPositions[i]
-		end
-	end
-end
-
 ----------------------------------------------------------------------------------------
 --	Timer functions
 ----------------------------------------------------------------------------------------

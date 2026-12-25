@@ -129,8 +129,10 @@ end
 ----------------------------------------------------------------------------------------
 MinimapAnchor = CreateFrame("Frame", "MinimapAnchor", UIParent)
 MinimapAnchor:CreatePanel("ClassColor", C.minimap.size, C.minimap.size, unpack(C.position.minimap))
-if not C.skins.shestak_style then
+if T.borealStyle then
 	T.StyleFrostFrame(MinimapAnchor, {0.45, 0.69, 0.82, 1})
+elseif T.elvStyle then
+	MinimapAnchor:SetBackdropBorderColor(unpack(C.media.border_color))
 end
 
 -- Disable Minimap Cluster
@@ -540,7 +542,7 @@ end)
 
 -- Set Square Map Mask
 local frostMask = [[Interface\AddOns\BorealUI\Media\Textures\FrostMask.tga]]
-Minimap:SetMaskTexture(C.skins.shestak_style and C.media.blank or frostMask)
+Minimap:SetMaskTexture(T.borealStyle and frostMask or C.media.blank)
 Minimap:SetArchBlobRingAlpha(0)
 Minimap:SetQuestBlobRingAlpha(0)
 
@@ -615,9 +617,13 @@ end
 ----------------------------------------------------------------------------------------
 --	Move minimap on top
 ----------------------------------------------------------------------------------------
-if C.minimap.on_top then
+if T.minimapOnTop then
 	MinimapAnchor:ClearAllPoints()
-	MinimapAnchor:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -21, -21)
+	if T.elvLayout then
+		MinimapAnchor:SetPoint(unpack(C.position.minimap))
+	else
+		MinimapAnchor:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -21, -21)
+	end
 	if BuffsAnchor then
 		local space = (ButtonCollectFrame and ButtonCollectFrame.col) or 1
 		BuffsAnchor:ClearAllPoints()

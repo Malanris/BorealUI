@@ -530,7 +530,7 @@ end)
 if not C.chat.second_frame then return end
 local rightAnchor = CreateFrame("Frame", "ChatFrameRightAnchor", UIParent)
 rightAnchor:SetSize(C.chat.width, C.chat.height)
-if C.minimap.on_top then
+if T.minimapOnTop then
 	if C.chat.background == true then
 		rightAnchor:SetPoint(C.position.chat_right[1], C.position.chat_right[2], C.position.chat_right[3], C.position.chat_right[4], C.position.chat_right[5] + 4)
 	else

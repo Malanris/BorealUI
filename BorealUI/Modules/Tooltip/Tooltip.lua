@@ -39,8 +39,8 @@ local backdrop = {
 	insets = {left = -T.mult, right = -T.mult, top = -T.mult, bottom = -T.mult}
 }
 
-local tipBackground = C.skins.shestak_style and C.media.backdrop_color or {0.045, 0.07, 0.10}
-local tipBorder = C.skins.shestak_style and C.media.border_color or {0.27, 0.44, 0.55, 1}
+local tipBackground = T.borealStyle and {0.045, 0.07, 0.10} or C.media.backdrop_color
+local tipBorder = T.borealStyle and {0.27, 0.44, 0.55, 1} or C.media.border_color
 
 for _, tt in pairs(tooltips) do
 	if not C_AddOns.IsAddOnLoaded("Aurora") then

@@ -64,7 +64,7 @@ local function LoadSkin()
 	QuestFrame:CreateBackdrop("Transparent")
 	QuestFrame.backdrop:SetPoint("TOPLEFT", 0, 0)
 	QuestFrame.backdrop:SetPoint("BOTTOMRIGHT", 0, 0)
-	if not C.skins.shestak_style then
+	if T.borealStyle then
 		local _, footer = T.StyleQuestDialog(QuestFrame, QuestFrameTitleText)
 		local buttons = {
 			QuestFrameAcceptButton, QuestFrameCompleteButton, QuestFrameCompleteQuestButton,
@@ -294,7 +294,7 @@ local function LoadSkin()
 		QuestInfoObjectivesHeader:SetShadowColor(0, 0, 0)
 		QuestInfoRewardsFrame.Header:SetTextColor(1, 0.8, 0)
 		QuestInfoRewardsFrame.Header:SetShadowColor(0, 0, 0)
-		if not C.skins.shestak_style then
+		if T.borealStyle then
 			local owner = parentFrame
 			while owner and owner ~= QuestFrame do owner = owner:GetParent() end
 			if owner == QuestFrame then

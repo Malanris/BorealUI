@@ -18,6 +18,7 @@
 
 	<Script file="Core\GUI.lua"/>
 	<Script file="Core\Style.lua"/>
+	<Script file="Core\LayoutPresets.lua"/>
 	<Script file="Core\PixelPerfect.lua"/>
 
 	<Include file="Libs\oUF\oUF.xml"/>

@@ -1846,7 +1846,7 @@ if gold.enabled then
 		end
 	end
 	Inject("Gold", {
-		text = C.bag.enable and C.bag.categories and (T.borealStyle or T.blizzardStyle) and {font = T.borealTextFont or font.font, size = 13} or nil,
+		text = C.bag.enable and C.bag.categories and (T.borealStyle or T.elvStyle or T.blizzardStyle) and {font = T.borealTextFont or font.font, size = 13} or nil,
 		OnLoad = function(self)
 			self.started = GetMoney()
 			RegEvents(self, "PLAYER_LOGIN PLAYER_MONEY")

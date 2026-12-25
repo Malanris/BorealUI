@@ -131,7 +131,7 @@ local function StyleNormalButton(button, size)
 		end
 
 		icon:CropIcon()
-		if not C.skins.shestak_style and not button.BorealIconMask then
+		if T.borealStyle and not button.BorealIconMask then
 			local mask = button:CreateMaskTexture()
 			mask:SetTexture([[Interface\AddOns\BorealUI\Media\Textures\FrostButtonMask.tga]], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 			mask:SetAllPoints(icon)
@@ -144,7 +144,7 @@ local function StyleNormalButton(button, size)
 			highlight:ClearAllPoints()
 			highlight:SetPoint("TOPLEFT", -4, 4)
 			highlight:SetPoint("BOTTOMRIGHT", 4, -4)
-			if not C.skins.shestak_style then
+			if T.borealStyle then
 				highlight:SetVertexColor(0.53, 0.79, 0.92, 0.74)
 			end
 		end
@@ -250,7 +250,7 @@ local function StyleSmallButton(button, name, isPet)
 		end
 
 		icon:CropIcon()
-		if not C.skins.shestak_style and not button.BorealIconMask then
+		if T.borealStyle and not button.BorealIconMask then
 			local mask = button:CreateMaskTexture()
 			mask:SetTexture([[Interface\AddOns\BorealUI\Media\Textures\FrostButtonMask.tga]], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 			mask:SetAllPoints(icon)

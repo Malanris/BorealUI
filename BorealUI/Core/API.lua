@@ -1,28 +1,6 @@
 ﻿local T, C, L = unpack(BorealUI)
 
-if T.borealStyle then
-	C.media.border_color = {0.28, 0.40, 0.47, 1}
-	C.media.backdrop_color = {0.075, 0.10, 0.12, 1}
-	C.media.texture = [[Interface\AddOns\BorealUI\Media\Textures\BorealStatus.tga]]
-	local locale = GetLocale()
-	if locale ~= "zhCN" and locale ~= "zhTW" and locale ~= "koKR" then
-		local bundledPixel = [[Interface\AddOns\BorealUI\Media\Fonts\Pixel.ttf]]
-		local pixelFont = C.media.pixel_font
-		for key, font in pairs(C.font) do
-			if key:match("_font$") and (font == bundledPixel or (font == pixelFont and font ~= C.media.normal_font)) then
-				C.font[key] = T.borealHeadingFont
-				local size = C.font[key.."_size"]
-				if size then C.font[key.."_size"] = math.max(10, size) end
-				C.font[key.."_style"] = "OUTLINE"
-			end
-		end
-		if pixelFont == bundledPixel then
-			C.media.pixel_font = T.borealHeadingFont
-			C.media.pixel_font_size = math.max(10, C.media.pixel_font_size)
-			C.media.pixel_font_style = "OUTLINE"
-		end
-	end
-end
+T.ConfigureStyleMedia()
 
 local backdropr, backdropg, backdropb, backdropa = unpack(C.media.backdrop_color)
 local borderr, borderg, borderb, bordera = unpack(C.media.border_color)
@@ -121,7 +99,7 @@ local function CreateOverlay(f)
 	if f.overlay then return end
 
 	local overlay = f:CreateTexture("$parentOverlay", "BORDER")
-	overlay:SetInside(f, C.skins.shestak_style and 2 or 4, C.skins.shestak_style and 2 or 4)
+	overlay:SetInside(f, (C.skins.shestak_style or T.elvStyle) and 2 or 4, (C.skins.shestak_style or T.elvStyle) and 2 or 4)
 	overlay:SetTexture(C.media.blank)
 	overlay:SetVertexColor(0.1, 0.1, 0.1, 1)
 	f.overlay = overlay
@@ -180,7 +158,7 @@ local function ApplyTemplateBackdrop(frame)
 		})
 		return
 	end
-	if C.skins.shestak_style or small then
+	if C.skins.shestak_style or T.elvStyle or small then
 		frame:SetBackdrop({
 			bgFile = C.media.blank, edgeFile = C.media.blank, edgeSize = Mult,
 			insets = {left = -Mult, right = -Mult, top = -Mult, bottom = -Mult},

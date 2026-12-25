@@ -1,5 +1,21 @@
 # BorealUI
 
+## 12.1.7-r12
+
+### Русский
+
+- В «Стилизация» доступен независимый стиль ElvUI: плоские тёмные рамки, квадратные кнопки, однотонные полосы здоровья и ресурсов, без ледяных украшений. Установка ElvUI не нужна.
+- «Пресет расположения → ElvUI» размещает миникарту сверху справа, полосы действий снизу по центру, игрока и цель симметрично, группу и рейд слева, цели боссов справа и задания под миникартой. Существующие размеры и включённые модули сохраняются.
+- Перемещения через /moveui и экспорт/импорт расположения работают с выбранным пресетом. «Исходный» возвращает прежние перемещения. Пресет игнорируется в стиле Blizzard UI.
+- Для двух панелей чата и их фона можно включить соответствующие настройки в разделе чата. Смена стиля и пресета требует перезагрузки интерфейса.
+
+### English
+
+- ElvUI-inspired flat dark skin and independent ElvUI-inspired layout in Skins. No ElvUI dependency.
+- Top-right minimap, centered action bars, symmetric player/target frames, left-side group/raid and right-side bosses/objectives. Existing module visibility and sizes are kept.
+- Mover edits, reset and import/export are scoped to the active preset. Original layout and existing saved positions are retained. The preset does not apply to Blizzard UI style.
+- Enable the second chat frame and chat backgrounds in Chat if desired. Reload to apply changes.
+
 ## 12.1.7-r11
 
 ### Русский
